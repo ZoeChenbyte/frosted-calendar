@@ -1,0 +1,433 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowRight, RefreshCw, SlidersHorizontal, Upload, X } from 'lucide-react';
+import { CalendarDayInfo } from './calendarData';
+import {
+  CalendarStyle,
+  PREVIEW_DIMENSIONS,
+  getCalendarCardRect,
+  renderCalendarToCanvas,
+} from './renderCalendar';
+
+interface RitualOverlayProps {
+  day: CalendarDayInfo;
+  inkColor: string;
+  blur: number;
+  noise: number;
+  motionBlur: number;
+  scratchSeed: number;
+  photo: HTMLImageElement | null;
+  emphasizedPhoto: HTMLCanvasElement | null;
+  personOnlyPhoto: HTMLCanvasElement | null;
+  photoOffsetX: number;
+  photoOffsetY: number;
+  photoScale: number;
+  noiseTexture: HTMLImageElement | null;
+  bindingTexture: HTMLImageElement | null;
+  rivetTexture: HTMLImageElement | null;
+  hintTexture: HTMLImageElement | null;
+  fontsReady: boolean;
+  onSyncStyle: (style: CalendarStyle) => void;
+  onCycleScratch: () => void;
+  onEnterStudio: (style: CalendarStyle) => void;
+  onUploadAndEnter: (style: CalendarStyle) => void;
+  onSkip: () => void;
+}
+
+const [POSTER_W, POSTER_H] = PREVIEW_DIMENSIONS['3:4'];
+
+const LAST_STYLE_KEY = 'daily_calendar_last_ritual_style';
+
+function drawRitualStyle(): CalendarStyle {
+  try {
+    const prev = window.sessionStorage.getItem(LAST_STYLE_KEY) as CalendarStyle | null;
+    const next: CalendarStyle =
+      prev === 'almanac'
+        ? 'bauhaus'
+        : prev === 'bauhaus'
+        ? 'almanac'
+        : Math.random() < 0.5
+        ? 'almanac'
+        : 'bauhaus';
+    window.sessionStorage.setItem(LAST_STYLE_KEY, next);
+    return next;
+  } catch {
+    return Math.random() < 0.5 ? 'almanac' : 'bauhaus';
+  }
+}
+
+export default function RitualOverlay({
+  day,
+  inkColor,
+  blur,
+  noise,
+  motionBlur,
+  scratchSeed,
+  photo,
+  emphasizedPhoto,
+  personOnlyPhoto,
+  photoOffsetX,
+  photoOffsetY,
+  photoScale,
+  noiseTexture,
+  bindingTexture,
+  rivetTexture,
+  hintTexture,
+  fontsReady,
+  onSyncStyle,
+  onCycleScratch,
+  onEnterStudio,
+  onUploadAndEnter,
+  onSkip,
+}: RitualOverlayProps) {
+  // First open is 50/50 random; subsequent replays alternate so you never get stuck on one style
+  const [style, setStyle] = useState<CalendarStyle>(drawRitualStyle);
+  const [stage, setStage] = useState<'sealed' | 'tearing' | 'unveiled' | 'revealed'>('sealed');
+  const [dragProgress, setDragProgress] = useState(0);
+  const [closing, setClosing] = useState(false);
+
+  const backdropCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cardCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const coverRef = useRef<HTMLDivElement | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const timersRef = useRef<number[]>([]);
+
+  const isBauhaus = style === 'bauhaus';
+  const isRevealed = stage === 'revealed';
+  const isUnveiled = stage === 'unveiled';
+
+  // Exact card geometry inside the 3:4 poster so the card stays 100% pixel-locked while backdrop fades in behind it
+  const cardRect = useMemo(
+    () => getCalendarCardRect(POSTER_W, POSTER_H, style, '3:4'),
+    [style]
+  );
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
+
+  useEffect(() => {
+    onSyncStyle(style);
+  }, [style, onSyncStyle]);
+
+  // Render Backdrop Layer (opacity 0 -> 1 behind the stationary card) + Card Layer (pixel-locked on top)
+  useEffect(() => {
+    const shared = {
+      style,
+      day,
+      aspectRatio: '3:4' as const,
+      inkColor,
+      blur,
+      noise,
+      motionBlur,
+      scratchSeed,
+      photo,
+      emphasizedPhoto,
+      personOnlyPhoto,
+      photoOffsetX,
+      photoOffsetY,
+      photoScale,
+      noiseTexture,
+      bindingTexture,
+      rivetTexture,
+      hintTexture,
+    };
+
+    const backdropCanvas = backdropCanvasRef.current;
+    if (backdropCanvas) {
+      if (backdropCanvas.width !== POSTER_W || backdropCanvas.height !== POSTER_H) {
+        backdropCanvas.width = POSTER_W;
+        backdropCanvas.height = POSTER_H;
+      }
+      renderCalendarToCanvas(backdropCanvas, { ...shared, backdropOnly: true });
+    }
+
+    const cardCanvas = cardCanvasRef.current;
+    if (cardCanvas) {
+      if (cardCanvas.width !== cardRect.pw || cardCanvas.height !== cardRect.ph) {
+        cardCanvas.width = cardRect.pw;
+        cardCanvas.height = cardRect.ph;
+      }
+      renderCalendarToCanvas(cardCanvas, { ...shared, cardOnly: true });
+    }
+  }, [
+    style,
+    cardRect,
+    day,
+    inkColor,
+    blur,
+    noise,
+    motionBlur,
+    scratchSeed,
+    photo,
+    emphasizedPhoto,
+    personOnlyPhoto,
+    photoOffsetX,
+    photoOffsetY,
+    photoScale,
+    noiseTexture,
+    bindingTexture,
+    rivetTexture,
+    hintTexture,
+    fontsReady,
+  ]);
+
+  const completeTear = () => {
+    if (stage !== 'sealed') return;
+    setStage('tearing');
+    setDragProgress(1);
+    // 1. Cover finishes peeling off (480ms), leaving the bare background-free card completely still
+    const t1 = window.setTimeout(() => {
+      setStage('unveiled');
+    }, 480);
+    // 2. Hold the bare card for ~1.5s so the user savors the fortune before the backdrop slowly fades in behind it
+    const t2 = window.setTimeout(() => {
+      setStage('revealed');
+    }, 1980);
+    timersRef.current.push(t1, t2);
+  };
+
+  const handleClose = (action: () => void) => {
+    if (closing) return;
+    setClosing(true);
+    window.setTimeout(action, 200);
+  };
+
+  const handleCoverPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (stage !== 'sealed') return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStartRef.current = { x: e.clientX, y: e.clientY, moved: false };
+  };
+
+  const handleCoverPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStartRef.current || stage !== 'sealed') return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    if (Math.hypot(dx, dy) > 5) dragStartRef.current.moved = true;
+
+    const rect = coverRef.current?.getBoundingClientRect();
+    if (isBauhaus) {
+      const span = Math.max(140, (rect?.width || 240) * 0.78);
+      setDragProgress(Math.max(0, Math.min(1, dx / span)));
+    } else {
+      const span = Math.max(160, (rect?.height || 360) * 0.58);
+      setDragProgress(Math.max(0, Math.min(1, dy / span)));
+    }
+  };
+
+  const handleCoverPointerUp = () => {
+    if (!dragStartRef.current || stage !== 'sealed') return;
+    const { moved } = dragStartRef.current;
+    dragStartRef.current = null;
+    if (!moved || dragProgress >= 0.44) {
+      completeTear();
+    } else {
+      setDragProgress(0);
+    }
+  };
+
+  const handleSwapTicket = () => {
+    setStyle((prev) => (prev === 'almanac' ? 'bauhaus' : 'almanac'));
+    onCycleScratch();
+  };
+
+  const mm = String(day.month).padStart(2, '0');
+  const dd = String(day.day).padStart(2, '0');
+
+  const coverTransform = isBauhaus
+    ? `translateX(${dragProgress * 108}%) rotate(${dragProgress * 5}deg)`
+    : `translateY(${dragProgress * 106}%) translateX(${dragProgress * 14}%) rotate(${dragProgress * -8}deg)`;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={isRevealed ? '今日签成品预览' : '撕开今日签'}
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center p-5 sm:p-8 bg-[#F2F2ED] overflow-hidden select-none transition-opacity duration-250 ${
+        closing ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      }`}
+    >
+      {/* Subtle gallery paper grain ground */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.14] mix-blend-multiply"
+        style={{
+          backgroundImage: `url(${import.meta.env.BASE_URL}assets/frosted-noise.jpg)`,
+          backgroundSize: '260px 260px',
+        }}
+      />
+
+      {/* Top-right whisper-quiet Skip button */}
+      <button
+        type="button"
+        onClick={() => handleClose(onSkip)}
+        className="absolute top-5 right-6 z-30 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium frosted-chip text-[#52544F] hover:text-[#1A1B19] transition-colors cursor-pointer"
+      >
+        跳过 <X className="w-3 h-3 opacity-65" />
+      </button>
+
+      {/* Top Fortune Pill (fades in quietly once unveiled/revealed) */}
+      <div
+        className={`relative z-20 mb-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full frosted-panel text-[11.5px] whitespace-nowrap transition-opacity duration-700 ${
+          isUnveiled || isRevealed ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}
+        style={{ color: inkColor }}
+      >
+        <span className="font-semibold tracking-wider">{day.fortuneLevel}</span>
+        <span className="opacity-35">·</span>
+        <span className="font-medium text-[#1A1B19]">{day.luckyPhrase}</span>
+        <span className="opacity-35 hidden sm:inline">·</span>
+        <span className="font-mono text-[10px] opacity-75 hidden sm:inline">
+          吉时 {day.luckyHoursPair[0]}
+        </span>
+      </div>
+
+      {/* Single Pixel-Locked 3:4 Stage: Card NEVER moves; ONLY backdrop opacity fades 0 -> 1 behind it */}
+      <div className="relative z-20 flex-1 min-h-0 flex items-center justify-center w-full">
+        <div
+          className="relative"
+          style={{
+            aspectRatio: '3 / 4',
+            width: 'min(100%, calc((100dvh - 156px) * 0.75), 510px)',
+          }}
+        >
+          {/* LAYER A (Behind): Full-bleed motion-blurred backdrop — PURE opacity fade-in, zero movement */}
+          <canvas
+            ref={backdropCanvasRef}
+            className={`absolute inset-0 w-full h-full block rounded-[4px] shadow-[0_24px_64px_rgba(18,20,18,0.18)] transition-opacity duration-[1400ms] ease-out ${
+              isRevealed ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+
+          {/* LAYER B (Front): Pixel-locked real 黄历 / 今日签 card + tear-off vellum cover */}
+          <div
+            className={`absolute transition-shadow duration-[1400ms] ease-out ${
+              isRevealed
+                ? 'shadow-none'
+                : 'shadow-[0_26px_68px_rgba(18,20,18,0.16),0_4px_14px_rgba(18,20,18,0.07)]'
+            }`}
+            style={{
+              left: `${(cardRect.px / POSTER_W) * 100}%`,
+              top: `${(cardRect.py / POSTER_H) * 100}%`,
+              width: `${(cardRect.pw / POSTER_W) * 100}%`,
+              height: `${(cardRect.ph / POSTER_H) * 100}%`,
+            }}
+          >
+            <canvas ref={cardCanvasRef} className="w-full h-full block rounded-[2px]" />
+
+            {/* Full-sheet Frosted-Vellum Tear-Off Cover (unmounted once unveiled) */}
+            {!isUnveiled && !isRevealed && (
+              <div
+                ref={coverRef}
+                role="button"
+                tabIndex={0}
+                aria-label={isBauhaus ? '向右揭开或轻点撕开今日签' : '向下撕开或轻点撕开今日黄历'}
+                onPointerDown={handleCoverPointerDown}
+                onPointerMove={handleCoverPointerMove}
+                onPointerUp={handleCoverPointerUp}
+                onPointerCancel={handleCoverPointerUp}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    completeTear();
+                  }
+                }}
+                className={`absolute inset-x-0 bottom-0 ${
+                  isBauhaus ? 'top-0 rounded-[2px]' : 'top-[5.2%] rounded-b-[2px]'
+                } flex flex-col justify-between p-4 sm:p-5 cursor-grab active:cursor-grabbing touch-none overflow-hidden shadow-[0_14px_36px_rgba(18,20,18,0.14)]`}
+                style={{
+                  backgroundColor: 'rgba(248, 248, 245, 0.80)',
+                  backdropFilter: 'blur(11px)',
+                  WebkitBackdropFilter: 'blur(11px)',
+                  color: inkColor,
+                  borderTop: !isBauhaus
+                    ? '1.5px dashed rgba(26,27,25,0.28)'
+                    : '1px solid rgba(255,255,255,0.75)',
+                  borderLeft: isBauhaus
+                    ? '1.5px dashed rgba(26,27,25,0.28)'
+                    : '1px solid rgba(255,255,255,0.65)',
+                  borderRight: '1px solid rgba(255,255,255,0.65)',
+                  borderBottom: '1px solid rgba(255,255,255,0.65)',
+                  transform: coverTransform,
+                  transformOrigin: isBauhaus ? 'left center' : 'top left',
+                  opacity: Math.max(0, 1 - dragProgress * 0.96),
+                  transition: dragStartRef.current
+                    ? 'none'
+                    : 'transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.44s ease',
+                }}
+              >
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-[0.42] mix-blend-multiply"
+                  style={{
+                    backgroundImage: `url(${import.meta.env.BASE_URL}assets/frosted-noise.jpg)`,
+                    backgroundSize: '210px 210px',
+                  }}
+                />
+                <div className="relative flex items-center justify-between font-mono text-[9px] tracking-[0.15em] opacity-60 uppercase">
+                  <span>{isBauhaus ? 'VELLUM SLEEVE' : 'TEAR SHEET'}</span>
+                  <span>
+                    {day.year}.{mm}.{dd}
+                  </span>
+                </div>
+                <div className="relative my-auto text-center space-y-2.5">
+                  <div
+                    className="text-[14px] sm:text-[15px] font-semibold tracking-[0.2em] pl-[0.2em]"
+                    style={{ fontFamily: '"Songti SC", "Noto Serif SC", serif' }}
+                  >
+                    {isBauhaus ? '今日签待启' : '撕开今日黄历'}
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/65 border border-white/85 text-[10.5px] font-medium tracking-wide shadow-xs">
+                    {isBauhaus ? (
+                      <>
+                        向右揭开或轻点 <ArrowRight className="w-3 h-3 animate-ritual-nudge" />
+                      </>
+                    ) : (
+                      <>
+                        向下撕开或轻点 <ArrowDown className="w-3 h-3" />
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="relative flex items-center justify-between font-mono text-[9px] tracking-[0.14em] opacity-55 uppercase">
+                  <span>
+                    {day.ganZhiYear} · {day.lunarShortCn}
+                  </span>
+                  <span>{isBauhaus ? 'FORTUNE' : 'ALMANAC'}</span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom 3-Button Frosted Glass Dock (fades in smoothly as backdrop finishes materializing) */}
+      <div
+        className={`relative z-20 mt-3.5 inline-flex items-center gap-1.5 p-1.5 rounded-full frosted-panel transition-opacity duration-700 ${
+          isRevealed ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => onUploadAndEnter(style)}
+          className="h-8 px-4 rounded-full bg-[#1A1B19]/90 hover:bg-[#1A1B19] text-white text-[11.5px] font-semibold tracking-wide inline-flex items-center gap-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition-colors cursor-pointer"
+        >
+          <Upload className="w-3.5 h-3.5" /> 放入照片
+        </button>
+        <button
+          type="button"
+          onClick={handleSwapTicket}
+          className="h-8 px-3.5 rounded-full frosted-chip text-[#1A1B19] text-[11.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+        >
+          <RefreshCw className="w-3 h-3 opacity-75" /> 换一张签
+        </button>
+        <button
+          type="button"
+          onClick={() => handleClose(() => onEnterStudio(style))}
+          className="h-8 px-3.5 rounded-full frosted-chip text-[#1A1B19] text-[11.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+        >
+          <SlidersHorizontal className="w-3 h-3 opacity-75" /> 精修
+        </button>
+      </div>
+    </div>
+  );
+}

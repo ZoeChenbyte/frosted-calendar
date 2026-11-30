@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "MADE Outer Sans Thin";
+  src: url("./fonts/MADEOuterSans-Thin.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "MADE Outer Sans";
+  src: url("./fonts/MADEOuterSans-Medium.otf") format("opentype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  body {
+    font-family: "Space Grotesk", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif;
+  }
+}
+
+/* Frosted Glass / Vellum HUD controls (Light Mode Gallery) */
+.frosted-panel {
+  background: rgba(255, 255, 252, 0.68);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  box-shadow:
+    0 18px 44px rgba(20, 22, 20, 0.08),
+    0 2px 8px rgba(20, 22, 20, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.frosted-well {
+  background: rgba(24, 26, 24, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 1px 2px rgba(20, 22, 20, 0.05);
+}
+
+.frosted-chip {
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 1px 2px rgba(20, 22, 20, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.frosted-chip:hover {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+/* Custom hardware-style slim frosted glass slider */
+input[type="range"].pill-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(24, 26, 24, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 2px rgba(20, 22, 20, 0.06);
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+input[type="range"].pill-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(26, 27, 25, 0.9);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.12s ease;
+}
+
+input[type="range"].pill-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+}
+
+input[type="range"].pill-slider::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: none;
+  border-radius: 5px;
+  background: rgba(26, 27, 25, 0.9);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+}
+
+/* Opening ritual: calm gallery-grade CSS transitions */
+@keyframes ritual-nudge {
+  0%, 100% { transform: translateX(0); opacity: 0.72; }
+  50% { transform: translateX(4px); opacity: 1; }
+}
+
+@keyframes ritual-reveal-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-ritual-nudge {
+  animation: ritual-nudge 2.1s ease-in-out infinite;
+}
+
+.animate-ritual-reveal {
+  animation: ritual-reveal-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
