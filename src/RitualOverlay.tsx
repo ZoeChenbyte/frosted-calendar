@@ -299,7 +299,7 @@ export default function RitualOverlay({
 
           {/* LAYER B (Front): Pixel-locked real 黄历 / 今日签 card + tear-off vellum cover */}
           <div
-            className={`absolute transition-all duration-[1400ms] ease-out ${
+            className={`absolute transition-[transform,box-shadow] duration-[1400ms] ease-out ${
               isRevealed
                 ? 'shadow-none'
                 : 'shadow-[0_26px_68px_rgba(18,20,18,0.16),0_4px_14px_rgba(18,20,18,0.07)]'
