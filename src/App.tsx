@@ -3,7 +3,6 @@ import {
   Calendar,
   Crop,
   Download,
-  Droplet,
   ImagePlus,
   Move,
   Palette,
@@ -12,7 +11,6 @@ import {
   SlidersHorizontal,
   Sparkles,
   Upload,
-  Wind,
   X,
 } from 'lucide-react';
 import { formatDateInput, getCalendarDayInfo } from './calendarData';
@@ -94,9 +92,10 @@ export default function App() {
   const [photoScale, setPhotoScale] = useState(1.25);
   const [showGestureHint, setShowGestureHint] = useState(false);
   const [showTransformHud, setShowTransformHud] = useState(false);
-  const [mobileTool, setMobileTool] = useState<
-    'photo' | 'ink' | 'blur' | 'noise' | 'motion' | 'ratio' | 'date'
-  >('photo');
+  const [mobileTool, setMobileTool] = useState<'photo' | 'ink' | 'effect' | 'ratio' | 'date'>(
+    'photo'
+  );
+  const [mobileEffect, setMobileEffect] = useState<'blur' | 'noise' | 'motion'>('blur');
 
   const [noiseTexture, setNoiseTexture] = useState<HTMLImageElement | null>(null);
   const [bindingTexture, setBindingTexture] = useState<HTMLImageElement | null>(null);
@@ -581,63 +580,70 @@ export default function App() {
             </div>
           )}
 
-          {mobileTool === 'blur' && (
+          {mobileTool === 'effect' && (
             <div className="w-full space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-medium text-[#52544F]">
-                <span>高斯模糊</span>
+              <div className="flex items-center justify-between gap-2">
+                <div className="h-6 p-0.5 frosted-well rounded-[7px] grid grid-cols-3 gap-0.5">
+                  {([
+                    { id: 'blur', label: '模糊' },
+                    { id: 'noise', label: style === 'bauhaus' ? '密度' : '噪点' },
+                    { id: 'motion', label: '动感' },
+                  ] as const).map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      onClick={() => setMobileEffect(sub.id)}
+                      className={`px-2.5 text-[10.5px] font-medium rounded-[5px] transition-all ${
+                        mobileEffect === sub.id
+                          ? 'bg-white/95 text-[#1A1B19] font-semibold shadow-[0_1px_2px_rgba(20,22,20,0.08)]'
+                          : 'text-[#656862]'
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+                </div>
                 <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[5px] frosted-chip text-[#1A1B19]">
-                  {blur}
+                  {mobileEffect === 'blur'
+                    ? blur
+                    : mobileEffect === 'noise'
+                    ? Math.round(noise * 100)
+                    : motionBlur}
                 </span>
               </div>
-              <input
-                type="range"
-                min={0}
-                max={32}
-                step={1}
-                value={blur}
-                onChange={(e) => setBlur(Number(e.target.value))}
-                className="w-full pill-slider"
-              />
-            </div>
-          )}
-
-          {mobileTool === 'noise' && (
-            <div className="w-full space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-medium text-[#52544F]">
-                <span>{style === 'bauhaus' ? 'ASCII 密度' : '硫酸纸噪点'}</span>
-                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[5px] frosted-chip text-[#1A1B19]">
-                  {Math.round(noise * 100)}
-                </span>
-              </div>
-              <input
-                type="range"
-                min={0.1}
-                max={1}
-                step={0.02}
-                value={noise}
-                onChange={(e) => setNoise(Number(e.target.value))}
-                className="w-full pill-slider"
-              />
-            </div>
-          )}
-
-          {mobileTool === 'motion' && (
-            <div className="w-full space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-medium text-[#52544F]">
-                <span>背景动感</span>
-                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[5px] frosted-chip text-[#1A1B19]">
-                  {motionBlur}
-                </span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={36}
-                step={1}
-                value={motionBlur}
-                onChange={(e) => setMotionBlur(Number(e.target.value))}
-                className="w-full pill-slider"
-              />
+              {mobileEffect === 'blur' && (
+                <input
+                  type="range"
+                  min={0}
+                  max={32}
+                  step={1}
+                  value={blur}
+                  onChange={(e) => setBlur(Number(e.target.value))}
+                  className="w-full pill-slider"
+                />
+              )}
+              {mobileEffect === 'noise' && (
+                <input
+                  type="range"
+                  min={0.1}
+                  max={1}
+                  step={0.02}
+                  value={noise}
+                  onChange={(e) => setNoise(Number(e.target.value))}
+                  className="w-full pill-slider"
+                />
+              )}
+              {mobileEffect === 'motion' && (
+                <input
+                  type="range"
+                  min={0}
+                  max={36}
+                  step={1}
+                  value={motionBlur}
+                  onChange={(e) => setMotionBlur(Number(e.target.value))}
+                  className="w-full pill-slider"
+                />
+              )}
             </div>
           )}
 
@@ -682,14 +688,12 @@ export default function App() {
           )}
         </div>
 
-        {/* Bottom Single-Row Icon Tool Selector */}
-        <div className="grid grid-cols-7 gap-0.5 pt-1 border-t border-black/[0.05]">
+        {/* Bottom Single-Row 5-Icon Tool Selector */}
+        <div className="grid grid-cols-5 gap-1 pt-1 border-t border-black/[0.05]">
           {([
             { id: 'photo', label: '照片', Icon: ImagePlus },
             { id: 'ink', label: '墨色', Icon: Palette },
-            { id: 'blur', label: '模糊', Icon: Droplet },
-            { id: 'noise', label: style === 'bauhaus' ? '密度' : '噪点', Icon: SlidersHorizontal },
-            { id: 'motion', label: '动感', Icon: Wind },
+            { id: 'effect', label: '质感', Icon: SlidersHorizontal },
             { id: 'ratio', label: '画幅', Icon: Crop },
             { id: 'date', label: '日期', Icon: Calendar },
           ] as const).map(({ id, label, Icon }) => {
