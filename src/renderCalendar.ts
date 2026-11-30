@@ -990,38 +990,21 @@ function renderBilingualAlmanacInk(
   ctx.font = `700 ${Math.round(w * 0.019)}px ${sans}`;
   ctx.fillText('吉 LUCKY / 凶 UNLUCKY', slotsX + slotsW / 2, lowerY + row1H * 0.89);
 
-  // Helper: lay out Yi/Ji items with 4-char 2x2 wrapping (line pitch = char pitch) and vertical centering in row2H
-  const buildCenteredAlmanacLines = (items: string[], fontSize: number) => {
-    const charPitch = fontSize * 0.94; // matches -0.06em horizontal letter-spacing
-    const baseStep = row2H * 0.215;
-    const rawLines: Array<{ text: string; y: number }> = [];
-    let curY = 0;
-    for (const raw of items) {
-      const text = raw.trim();
-      if (!text) continue;
-      if (text.length >= 4) {
-        rawLines.push({ text: text.slice(0, 2), y: curY });
-        rawLines.push({ text: text.slice(2, 4), y: curY + charPitch });
-        curY += charPitch + baseStep;
-      } else {
-        rawLines.push({ text, y: curY });
-        curY += baseStep;
-      }
-    }
-    if (rawLines.length === 0) return rawLines;
-    const rawSpan = rawLines[rawLines.length - 1].y - rawLines[0].y;
-    const maxSpan = Math.max(1, row2H * 0.74);
-    const scaleY = rawSpan > maxSpan ? maxSpan / rawSpan : 1;
-    const scaled = rawLines.map((l) => ({ text: l.text, y: l.y * scaleY }));
-    const mid = (scaled[0].y + scaled[scaled.length - 1].y) / 2;
-    const centerY = r2Y + row2H * 0.5;
-    return scaled.map((l) => ({ text: l.text, y: centerY + (l.y - mid) }));
+  // Helper: lay out single-line Yi/Ji items vertically centered inside row2H
+  const buildCenteredAlmanacLines = (items: string[]) => {
+    const clean = items.map((s) => s.trim()).filter(Boolean);
+    if (clean.length === 0) return [];
+    const step = row2H * 0.215;
+    const totalSpan = (clean.length - 1) * step;
+    const startY = r2Y + row2H * 0.5 - totalSpan / 2;
+    return clean.map((text, i) => ({ text, y: startY + i * step }));
   };
 
   // Left Row 2: 宜 items (Chinese, extra-bold Songti, vertically centered)
   const r2Y = lowerY + row1H;
   const almanacListFontSize = Math.round(w * 0.032);
-  const yiLines = buildCenteredAlmanacLines(day.yiCn.slice(0, 4), almanacListFontSize);
+  const yiLines = buildCenteredAlmanacLines(day.yiCn.slice(0, 4));
+  const maxSideTextW = sideW * 0.9;
   ctx.save();
   ctx.fillStyle = inkColor;
   ctx.strokeStyle = inkColor;
@@ -1031,15 +1014,15 @@ function renderBilingualAlmanacInk(
   ctx.font = `900 ${almanacListFontSize}px ${serifCn}`;
   ctx.lineWidth = Math.max(0.5, w * 0.0008);
   for (const line of yiLines) {
-    ctx.strokeText(line.text, padX + sideW / 2, line.y);
-    ctx.fillText(line.text, padX + sideW / 2, line.y);
+    ctx.strokeText(line.text, padX + sideW / 2, line.y, maxSideTextW);
+    ctx.fillText(line.text, padX + sideW / 2, line.y, maxSideTextW);
   }
   ctx.restore();
 
   // Right Row 2: Solid ink block + 忌 items (Chinese, translucent knocked-out extra-bold Songti, vertically centered)
   ctx.fillStyle = inkColor;
   ctx.fillRect(rightColX, r2Y, sideW, row2H);
-  const jiLines = buildCenteredAlmanacLines(day.jiCn.slice(0, 4), almanacListFontSize);
+  const jiLines = buildCenteredAlmanacLines(day.jiCn.slice(0, 4));
   ctx.save();
   ctx.letterSpacing = '-0.06em';
   ctx.textAlign = 'center';
@@ -1050,13 +1033,13 @@ function renderBilingualAlmanacInk(
   ctx.fillStyle = '#000';
   ctx.strokeStyle = '#000';
   for (const line of jiLines) {
-    ctx.strokeText(line.text, rightColX + sideW / 2, line.y);
-    ctx.fillText(line.text, rightColX + sideW / 2, line.y);
+    ctx.strokeText(line.text, rightColX + sideW / 2, line.y, maxSideTextW);
+    ctx.fillText(line.text, rightColX + sideW / 2, line.y, maxSideTextW);
   }
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
   for (const line of jiLines) {
-    ctx.fillText(line.text, rightColX + sideW / 2, line.y);
+    ctx.fillText(line.text, rightColX + sideW / 2, line.y, maxSideTextW);
   }
   ctx.restore();
 
