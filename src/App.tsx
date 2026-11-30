@@ -519,8 +519,8 @@ export default function App() {
         aria-label="移动端精修工具栏"
         className="sm:hidden relative z-20 shrink-0 mx-2.5 mb-[max(8px,env(safe-area-inset-bottom))] rounded-[16px] frosted-panel px-3 pt-2.5 pb-2 space-y-2"
       >
-        {/* Active Single-Control Strip (live preview stays 100% visible above) */}
-        <div className="min-h-[42px] flex items-center">
+        {/* Active Single-Control Strip (fixed uniform height across all 5 tabs — zero layout shift) */}
+        <div className="h-[58px] flex items-center">
           {mobileTool === 'photo' && (
             <div className="w-full flex items-center gap-2">
               <button
@@ -619,7 +619,7 @@ export default function App() {
                   step={1}
                   value={blur}
                   onChange={(e) => setBlur(Number(e.target.value))}
-                  className="w-full pill-slider"
+                  className="w-full pill-slider-touch"
                 />
               )}
               {mobileEffect === 'noise' && (
@@ -630,7 +630,7 @@ export default function App() {
                   step={0.02}
                   value={noise}
                   onChange={(e) => setNoise(Number(e.target.value))}
-                  className="w-full pill-slider"
+                  className="w-full pill-slider-touch"
                 />
               )}
               {mobileEffect === 'motion' && (
@@ -641,7 +641,7 @@ export default function App() {
                   step={1}
                   value={motionBlur}
                   onChange={(e) => setMotionBlur(Number(e.target.value))}
-                  className="w-full pill-slider"
+                  className="w-full pill-slider-touch"
                 />
               )}
             </div>
