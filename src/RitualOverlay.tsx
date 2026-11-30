@@ -40,19 +40,12 @@ const LAST_STYLE_KEY = 'daily_calendar_last_ritual_style';
 function drawRitualStyle(): CalendarStyle {
   try {
     const prev = window.sessionStorage.getItem(LAST_STYLE_KEY) as CalendarStyle | null;
-    const next: CalendarStyle =
-      prev === 'almanac'
-        ? 'bauhaus'
-        : prev === 'bauhaus'
-        ? 'almanac'
-        : Math.random() < 0.5
-        ? 'almanac'
-        : 'bauhaus';
-    window.sessionStorage.setItem(LAST_STYLE_KEY, next);
-    return next;
+    if (prev === 'almanac') return 'bauhaus';
+    if (prev === 'bauhaus') return 'almanac';
   } catch {
-    return Math.random() < 0.5 ? 'almanac' : 'bauhaus';
+    // Ignore storage errors
   }
+  return Math.random() < 0.5 ? 'almanac' : 'bauhaus';
 }
 
 export default function RitualOverlay({
@@ -108,6 +101,11 @@ export default function RitualOverlay({
   }, []);
 
   useEffect(() => {
+    try {
+      window.sessionStorage.setItem(LAST_STYLE_KEY, style);
+    } catch {
+      // Ignore storage errors
+    }
     onSyncStyle(style);
   }, [style, onSyncStyle]);
 
@@ -301,7 +299,7 @@ export default function RitualOverlay({
 
           {/* LAYER B (Front): Pixel-locked real 黄历 / 今日签 card + tear-off vellum cover */}
           <div
-            className={`absolute transition-shadow duration-[1400ms] ease-out ${
+            className={`absolute transition-all duration-[1400ms] ease-out ${
               isRevealed
                 ? 'shadow-none'
                 : 'shadow-[0_26px_68px_rgba(18,20,18,0.16),0_4px_14px_rgba(18,20,18,0.07)]'
@@ -311,6 +309,8 @@ export default function RitualOverlay({
               top: `${(cardRect.py / POSTER_H) * 100}%`,
               width: `${(cardRect.pw / POSTER_W) * 100}%`,
               height: `${(cardRect.ph / POSTER_H) * 100}%`,
+              transform: isRevealed ? 'scale(1)' : `scale(${isBauhaus ? 1.45 : 1.12})`,
+              transformOrigin: 'center center',
             }}
           >
             <canvas ref={cardCanvasRef} className="w-full h-full block rounded-[2px]" />
@@ -363,32 +363,32 @@ export default function RitualOverlay({
                     backgroundSize: '210px 210px',
                   }}
                 />
-                <div className="relative flex items-center justify-between font-mono text-[9px] tracking-[0.15em] opacity-60 uppercase">
-                  <span>{isBauhaus ? 'VELLUM SLEEVE' : 'TEAR SHEET'}</span>
+                <div className="relative flex items-center justify-between gap-2 font-mono text-[8px] sm:text-[9px] tracking-[0.08em] opacity-60 uppercase whitespace-nowrap">
+                  <span>{isBauhaus ? 'VELLUM' : 'TEAR SHEET'}</span>
                   <span>
                     {day.year}.{mm}.{dd}
                   </span>
                 </div>
                 <div className="relative my-auto text-center space-y-2.5">
                   <div
-                    className="text-[14px] sm:text-[15px] font-semibold tracking-[0.2em] pl-[0.2em]"
+                    className="text-[14px] sm:text-[15px] font-semibold tracking-[0.18em] pl-[0.18em] whitespace-nowrap"
                     style={{ fontFamily: '"Songti SC", "Noto Serif SC", serif' }}
                   >
                     {isBauhaus ? '今日签待启' : '撕开今日黄历'}
                   </div>
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/65 border border-white/85 text-[10.5px] font-medium tracking-wide shadow-xs">
+                  <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/65 border border-white/85 text-[10px] font-medium tracking-wide shadow-xs whitespace-nowrap">
                     {isBauhaus ? (
                       <>
-                        向右揭开或轻点 <ArrowRight className="w-3 h-3 animate-ritual-nudge" />
+                        向右揭开或轻点 <ArrowRight className="w-3 h-3 shrink-0 animate-ritual-nudge" />
                       </>
                     ) : (
                       <>
-                        向下撕开或轻点 <ArrowDown className="w-3 h-3" />
+                        向下撕开或轻点 <ArrowDown className="w-3 h-3 shrink-0" />
                       </>
                     )}
                   </div>
                 </div>
-                <div className="relative flex items-center justify-between font-mono text-[9px] tracking-[0.14em] opacity-55 uppercase">
+                <div className="relative flex items-center justify-between gap-1 font-mono text-[8.5px] sm:text-[9px] tracking-[0.1em] opacity-55 uppercase whitespace-nowrap">
                   <span>
                     {day.ganZhiYear} · {day.lunarShortCn}
                   </span>

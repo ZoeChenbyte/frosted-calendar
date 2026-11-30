@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Move, Pipette, RotateCcw, Sparkles, Upload, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Download, Move, Pipette, RotateCcw, Sparkles, Upload, X } from 'lucide-react';
 import { formatDateInput, getCalendarDayInfo } from './calendarData';
 import { buildPersonEmphasizedCanvas } from './personSegment';
 import RitualOverlay from './RitualOverlay';
@@ -79,6 +79,8 @@ export default function App() {
   const [photoScale, setPhotoScale] = useState(1.25);
   const [showGestureHint, setShowGestureHint] = useState(false);
   const [showTransformHud, setShowTransformHud] = useState(false);
+  const [sheetSnap, setSheetSnap] = useState<'peek' | 'half' | 'full'>('half');
+  const sheetDragStartY = useRef<number | null>(null);
 
   const [noiseTexture, setNoiseTexture] = useState<HTMLImageElement | null>(null);
   const [bindingTexture, setBindingTexture] = useState<HTMLImageElement | null>(null);
@@ -336,6 +338,24 @@ export default function App() {
     flashTransformHud();
   };
 
+  const handleSheetPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    sheetDragStartY.current = e.clientY;
+  };
+
+  const handleSheetPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (sheetDragStartY.current === null) return;
+    const dy = e.clientY - sheetDragStartY.current;
+    sheetDragStartY.current = null;
+    if (dy < -32) {
+      setSheetSnap((prev) => (prev === 'peek' ? 'half' : 'full'));
+    } else if (dy > 32) {
+      setSheetSnap((prev) => (prev === 'full' ? 'half' : 'peek'));
+    } else {
+      setSheetSnap((prev) => (prev === 'half' ? 'full' : prev === 'full' ? 'peek' : 'half'));
+    }
+  };
+
   const handleExport = async () => {
     await document.fonts.ready;
     const [w, h] = EXPORT_DIMENSIONS[aspectRatio];
@@ -379,8 +399,12 @@ export default function App() {
         }}
       />
 
-      {/* Preview Stage (> 60% viewport width on split-pane & desktop, > 55% height on narrow mobile) */}
-      <main className="flex-1 min-h-0 min-w-0 flex items-center justify-center p-3 sm:p-5 lg:p-7 relative overflow-hidden">
+      {/* Preview Stage (> 60% viewport width on desktop; maximized above mobile bottom sheet) */}
+      <main
+        className={`flex-1 min-h-0 min-w-0 flex items-center justify-center p-3 sm:p-5 lg:p-7 relative overflow-hidden transition-[padding] duration-300 ${
+          sheetSnap === 'peek' ? 'pb-[112px] sm:pb-5 lg:pb-7' : 'pb-[248px] sm:pb-5 lg:pb-7'
+        }`}
+      >
         <canvas
           ref={canvasRef}
           onPointerDown={handlePointerDown}
@@ -421,14 +445,22 @@ export default function App() {
         )}
         {/* Auto-dismissing 3s frosted-glass gesture hint pill (mobile & desktop) */}
         {showGestureHint && !showTransformHud && !showRitual && (
-          <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full frosted-panel text-[11px] font-medium text-[#353733] whitespace-nowrap animate-ritual-reveal">
+          <div
+            className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full frosted-panel text-[11px] font-medium text-[#353733] whitespace-nowrap animate-ritual-reveal ${
+              sheetSnap === 'peek' ? 'bottom-[120px] sm:bottom-4' : 'bottom-[256px] sm:bottom-4'
+            }`}
+          >
             <Move className="w-3 h-3 opacity-70" />
             <span>单指拖动 · 双指缩放底图</span>
           </div>
         )}
         {/* Live transform HUD pill while dragging/pinching/zooming + one-tap reset */}
         {showTransformHud && !showRitual && (
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-2 px-3 py-1 rounded-full frosted-panel text-[11px] text-[#1A1B19] whitespace-nowrap">
+          <div
+            className={`absolute left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-2 px-3 py-1 rounded-full frosted-panel text-[11px] text-[#1A1B19] whitespace-nowrap ${
+              sheetSnap === 'peek' ? 'bottom-[120px] sm:bottom-4' : 'bottom-[256px] sm:bottom-4'
+            }`}
+          >
             <span className="font-mono font-medium">{photoScale.toFixed(2)}×</span>
             <button
               type="button"
@@ -447,9 +479,47 @@ export default function App() {
         )}
       </main>
 
-      {/* Light Mode Floating Frosted-Glass Control Rail */}
-      <aside className="relative z-10 w-full sm:w-[220px] md:w-[236px] lg:w-[254px] shrink-0 sm:my-3 sm:mr-3 sm:rounded-[14px] frosted-panel px-3.5 py-3 flex flex-col justify-between gap-2 overflow-hidden">
-        <div className="space-y-2">
+      {/* Mobile 3-Snap Frosted Bottom Sheet / Desktop Floating Frosted Control Rail */}
+      <aside
+        className={`fixed inset-x-0 bottom-0 z-20 rounded-t-[18px] frosted-panel px-3.5 pt-1.5 pb-[max(12px,env(safe-area-inset-bottom))] flex flex-col justify-between gap-2 max-h-[82dvh] transition-all duration-300 ease-out sm:static sm:w-[220px] md:w-[236px] lg:w-[254px] sm:shrink-0 sm:my-3 sm:mr-3 sm:rounded-[14px] sm:py-3 sm:max-h-none sm:overflow-hidden`}
+      >
+        {/* Mobile Drag Handle (pull up for sliders, pull down to maximize photo) */}
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label={sheetSnap === 'full' ? '收起参数面板' : '上拉展开更多参数'}
+          onPointerDown={handleSheetPointerDown}
+          onPointerUp={handleSheetPointerUp}
+          onPointerCancel={() => {
+            sheetDragStartY.current = null;
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setSheetSnap((prev) => (prev === 'half' ? 'full' : prev === 'full' ? 'peek' : 'half'));
+            }
+          }}
+          className="sm:hidden flex items-center justify-center relative py-1 cursor-ns-resize touch-none select-none shrink-0"
+        >
+          <span className="w-9 h-1 rounded-full bg-[#1A1B19]/22" />
+          <span className="absolute right-0 inline-flex items-center gap-0.5 text-[10px] font-medium text-[#656862]">
+            {sheetSnap === 'full' ? (
+              <>
+                收起 <ChevronDown className="w-3 h-3" />
+              </>
+            ) : sheetSnap === 'peek' ? (
+              <>
+                调色 <ChevronUp className="w-3 h-3" />
+              </>
+            ) : (
+              <>
+                更多参数 <ChevronUp className="w-3 h-3" />
+              </>
+            )}
+          </span>
+        </div>
+
+        <div className="space-y-2 overflow-y-auto sm:overflow-visible pr-0.5 sm:pr-0">
           {/* 0. Style Switcher (黄历 | 今日签) */}
           <div className="h-7 p-0.5 frosted-well rounded-[8px] grid grid-cols-2 gap-1">
             {([
@@ -470,8 +540,8 @@ export default function App() {
             ))}
           </div>
 
-          {/* 1. Date */}
-          <div className="flex items-center gap-1.5">
+          {/* 1. Date (visible in half & full on mobile, always on desktop) */}
+          <div className={`${sheetSnap === 'peek' ? 'hidden sm:flex' : 'flex'} items-center gap-1.5`}>
             <input
               type="date"
               value={dateStr}
@@ -495,8 +565,8 @@ export default function App() {
             </button>
           </div>
 
-          {/* 2. Photo Upload */}
-          <div className="flex items-center gap-1.5">
+          {/* 2. Photo Upload (visible in half & full on mobile, always on desktop) */}
+          <div className={`${sheetSnap === 'peek' ? 'hidden sm:flex' : 'flex'} items-center gap-1.5`}>
             <input
               ref={fileInputRef}
               type="file"
@@ -523,8 +593,8 @@ export default function App() {
             </button>
           </div>
 
-          {/* 3. Ink Color Palette Bar (Dual Smart AUTO: Dominant + Accent + 3 presets + Canvas Eyedropper) */}
-          <div className="space-y-1">
+          {/* 3. Ink Color Palette Bar (default mobile rest stop in half snap) */}
+          <div className={`${sheetSnap === 'peek' ? 'hidden sm:block' : 'block'} space-y-1`}>
             <div className="flex items-center justify-between text-[11px] font-medium text-[#52544F]">
               <span>墨色</span>
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[5px] frosted-chip text-[#353733]">
@@ -564,8 +634,8 @@ export default function App() {
             </div>
           </div>
 
-          {/* 4. Gaussian Blur */}
-          <div className="space-y-1">
+          {/* 4. Gaussian Blur (expanded full snap on mobile, always on desktop) */}
+          <div className={`${sheetSnap === 'full' ? 'block' : 'hidden sm:block'} space-y-1`}>
             <div className="flex items-center justify-between text-[11px] font-medium text-[#52544F]">
               <span>高斯模糊</span>
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[5px] frosted-chip text-[#1A1B19]">
@@ -584,7 +654,7 @@ export default function App() {
           </div>
 
           {/* 5. Frosted Paper Noise / ASCII Density */}
-          <div className="space-y-1">
+          <div className={`${sheetSnap === 'full' ? 'block' : 'hidden sm:block'} space-y-1`}>
             <div className="flex items-center justify-between text-[11px] font-medium text-[#52544F]">
               <span>{style === 'bauhaus' ? 'ASCII 密度' : '硫酸纸噪点'}</span>
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[5px] frosted-chip text-[#1A1B19]">
@@ -603,7 +673,7 @@ export default function App() {
           </div>
 
           {/* 6. Background Motion Blur */}
-          <div className="space-y-1">
+          <div className={`${sheetSnap === 'full' ? 'block' : 'hidden sm:block'} space-y-1`}>
             <div className="flex items-center justify-between text-[11px] font-medium text-[#52544F]">
               <span>背景动感</span>
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[5px] frosted-chip text-[#1A1B19]">
@@ -622,7 +692,7 @@ export default function App() {
           </div>
 
           {/* 7. Aspect Ratio Icon Segmented Control */}
-          <div className="space-y-1">
+          <div className={`${sheetSnap === 'full' ? 'block' : 'hidden sm:block'} space-y-1`}>
             <div className="flex items-center justify-between text-[11px] font-medium text-[#52544F]">
               <span>画幅</span>
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[5px] frosted-chip text-[#1A1B19]">
