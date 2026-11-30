@@ -990,44 +990,73 @@ function renderBilingualAlmanacInk(
   ctx.font = `700 ${Math.round(w * 0.019)}px ${sans}`;
   ctx.fillText('吉 LUCKY / 凶 UNLUCKY', slotsX + slotsW / 2, lowerY + row1H * 0.89);
 
-  // Left Row 2: 宜 items (Chinese, extra-bold Songti with tight tracking)
+  // Helper: lay out Yi/Ji items with 4-char 2x2 wrapping (line pitch = char pitch) and vertical centering in row2H
+  const buildCenteredAlmanacLines = (items: string[], fontSize: number) => {
+    const charPitch = fontSize * 0.94; // matches -0.06em horizontal letter-spacing
+    const baseStep = row2H * 0.215;
+    const rawLines: Array<{ text: string; y: number }> = [];
+    let curY = 0;
+    for (const raw of items) {
+      const text = raw.trim();
+      if (!text) continue;
+      if (text.length >= 4) {
+        rawLines.push({ text: text.slice(0, 2), y: curY });
+        rawLines.push({ text: text.slice(2, 4), y: curY + charPitch });
+        curY += charPitch + baseStep;
+      } else {
+        rawLines.push({ text, y: curY });
+        curY += baseStep;
+      }
+    }
+    if (rawLines.length === 0) return rawLines;
+    const rawSpan = rawLines[rawLines.length - 1].y - rawLines[0].y;
+    const maxSpan = Math.max(1, row2H * 0.74);
+    const scaleY = rawSpan > maxSpan ? maxSpan / rawSpan : 1;
+    const scaled = rawLines.map((l) => ({ text: l.text, y: l.y * scaleY }));
+    const mid = (scaled[0].y + scaled[scaled.length - 1].y) / 2;
+    const centerY = r2Y + row2H * 0.5;
+    return scaled.map((l) => ({ text: l.text, y: centerY + (l.y - mid) }));
+  };
+
+  // Left Row 2: 宜 items (Chinese, extra-bold Songti, vertically centered)
   const r2Y = lowerY + row1H;
+  const almanacListFontSize = Math.round(w * 0.032);
+  const yiLines = buildCenteredAlmanacLines(day.yiCn.slice(0, 4), almanacListFontSize);
   ctx.save();
   ctx.fillStyle = inkColor;
   ctx.strokeStyle = inkColor;
   ctx.letterSpacing = '-0.06em';
   ctx.textAlign = 'center';
-  ctx.font = `900 ${Math.round(w * 0.032)}px ${serifCn}`;
+  ctx.textBaseline = 'middle';
+  ctx.font = `900 ${almanacListFontSize}px ${serifCn}`;
   ctx.lineWidth = Math.max(0.5, w * 0.0008);
-  const yiList = day.yiCn.slice(0, 4);
-  for (let i = 0; i < yiList.length; i++) {
-    const yy = r2Y + row2H * (0.18 + i * 0.215);
-    ctx.strokeText(yiList[i], padX + sideW / 2, yy);
-    ctx.fillText(yiList[i], padX + sideW / 2, yy);
+  for (const line of yiLines) {
+    ctx.strokeText(line.text, padX + sideW / 2, line.y);
+    ctx.fillText(line.text, padX + sideW / 2, line.y);
   }
   ctx.restore();
 
-  // Right Row 2: Solid ink block + 忌 items (Chinese, translucent knocked-out extra-bold Songti)
+  // Right Row 2: Solid ink block + 忌 items (Chinese, translucent knocked-out extra-bold Songti, vertically centered)
   ctx.fillStyle = inkColor;
   ctx.fillRect(rightColX, r2Y, sideW, row2H);
-  const jiList = day.jiCn.slice(0, 4);
+  const jiLines = buildCenteredAlmanacLines(day.jiCn.slice(0, 4), almanacListFontSize);
   ctx.save();
   ctx.letterSpacing = '-0.06em';
   ctx.textAlign = 'center';
-  ctx.font = `900 ${Math.round(w * 0.032)}px ${serifCn}`;
+  ctx.textBaseline = 'middle';
+  ctx.font = `900 ${almanacListFontSize}px ${serifCn}`;
   ctx.lineWidth = Math.max(0.5, w * 0.0008);
   ctx.globalCompositeOperation = 'destination-out';
   ctx.fillStyle = '#000';
   ctx.strokeStyle = '#000';
-  for (let i = 0; i < jiList.length; i++) {
-    const yy = r2Y + row2H * (0.18 + i * 0.215);
-    ctx.strokeText(jiList[i], rightColX + sideW / 2, yy);
-    ctx.fillText(jiList[i], rightColX + sideW / 2, yy);
+  for (const line of jiLines) {
+    ctx.strokeText(line.text, rightColX + sideW / 2, line.y);
+    ctx.fillText(line.text, rightColX + sideW / 2, line.y);
   }
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
-  for (let i = 0; i < jiList.length; i++) {
-    ctx.fillText(jiList[i], rightColX + sideW / 2, r2Y + row2H * (0.18 + i * 0.215));
+  for (const line of jiLines) {
+    ctx.fillText(line.text, rightColX + sideW / 2, line.y);
   }
   ctx.restore();
 
