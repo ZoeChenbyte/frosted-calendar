@@ -409,6 +409,36 @@ export function renderBauhausTicket(
 
   const signR = sw(34.803 / 2);
 
+  const drawSignList = (items: string[], cx: number, startY: number) => {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.letterSpacing = '-0.06em';
+    const fontSize = sw(14.6);
+    // Match line pitch to horizontal character pitch (1 - 0.06em) so 4-char items form a balanced 2x2 block
+    const charPitch = fontSize * 0.94;
+    const itemStep = sh(19.2);
+    const maxY = sy(356);
+    ctx.font = `600 ${fontSize}px ${sansCn}`;
+
+    let curY = startY;
+    for (const raw of items) {
+      const text = raw.trim();
+      if (!text) continue;
+      if (text.length >= 4) {
+        if (curY + charPitch + fontSize > maxY) break;
+        ctx.fillText(text.slice(0, 2), cx, curY);
+        ctx.fillText(text.slice(2, 4), cx, curY + charPitch);
+        curY += charPitch + itemStep;
+      } else {
+        if (curY + fontSize > maxY) break;
+        ctx.fillText(text, cx, curY);
+        curY += itemStep;
+      }
+    }
+    ctx.restore();
+  };
+
   // Column A: Circle 宜 + vertical 3 items
   const yiCX = sx(116.36) + signR;
   const yiCY = sy(209.25) + signR;
@@ -422,15 +452,7 @@ export function renderBauhausTicket(
   ctx.font = `600 ${sw(20.0)}px ${sansCn}`;
   ctx.fillText('宜', yiCX, yiCY + sw(0.8));
 
-  ctx.save();
-  ctx.textBaseline = 'top';
-  ctx.letterSpacing = '-0.06em';
-  ctx.font = `600 ${sw(14.6)}px ${sansCn}`;
-  const yiItems = day.yiCn.slice(0, 3);
-  for (let i = 0; i < yiItems.length; i++) {
-    ctx.fillText(yiItems[i], yiCX, sy(250.25 + i * 19.2));
-  }
-  ctx.restore();
+  drawSignList(day.yiCn.slice(0, 3), yiCX, sy(250.25));
 
   // Column B (staggered lower): Circle 忌 + vertical 3 items
   const jiCX = sx(155.14) + signR;
@@ -445,15 +467,7 @@ export function renderBauhausTicket(
   ctx.font = `600 ${sw(20.0)}px ${sansCn}`;
   ctx.fillText('忌', jiCX, jiCY + sw(0.8));
 
-  ctx.save();
-  ctx.textBaseline = 'top';
-  ctx.letterSpacing = '-0.06em';
-  ctx.font = `600 ${sw(14.6)}px ${sansCn}`;
-  const jiItems = day.jiCn.slice(0, 3);
-  for (let i = 0; i < jiItems.length; i++) {
-    ctx.fillText(jiItems[i], jiCX, sy(295.15 + i * 19.2));
-  }
-  ctx.restore();
+  drawSignList(day.jiCn.slice(0, 3), jiCX, sy(295.15));
 
   // 8. Bottom [WISH] section (y = 80% + 36.58 = 362.55)
   ctx.textAlign = 'left';
