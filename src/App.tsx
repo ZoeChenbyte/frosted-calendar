@@ -1,5 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Download, Move, Pipette, RotateCcw, Sparkles, Upload, X } from 'lucide-react';
+import {
+  Calendar,
+  Crop,
+  Download,
+  Droplet,
+  ImagePlus,
+  Move,
+  Palette,
+  Pipette,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+  Upload,
+  Wind,
+  X,
+} from 'lucide-react';
 import { formatDateInput, getCalendarDayInfo } from './calendarData';
 import { buildPersonEmphasizedCanvas } from './personSegment';
 import RitualOverlay from './RitualOverlay';
@@ -79,21 +94,9 @@ export default function App() {
   const [photoScale, setPhotoScale] = useState(1.25);
   const [showGestureHint, setShowGestureHint] = useState(false);
   const [showTransformHud, setShowTransformHud] = useState(false);
-  const [sheetSnap, setSheetSnap] = useState<'peek' | 'half' | 'full'>('half');
-  const [sheetMetrics, setSheetMetrics] = useState({ fullH: 400, halfH: 204, peekH: 64 });
-  const sheetRef = useRef<HTMLElement | null>(null);
-  const inkSectionRef = useRef<HTMLDivElement | null>(null);
-  const styleSectionRef = useRef<HTMLDivElement | null>(null);
-  const sheetDragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    startTime: number;
-    baseOffset: number;
-    currentOffset: number;
-    active: boolean;
-    fromHandle: boolean;
-  } | null>(null);
+  const [mobileTool, setMobileTool] = useState<
+    'photo' | 'ink' | 'blur' | 'noise' | 'motion' | 'ratio' | 'date'
+  >('photo');
 
   const [noiseTexture, setNoiseTexture] = useState<HTMLImageElement | null>(null);
   const [bindingTexture, setBindingTexture] = useState<HTMLImageElement | null>(null);
@@ -351,136 +354,6 @@ export default function App() {
     flashTransformHud();
   };
 
-  // Measure mobile sheet snap heights once mounted / resized so translate3d offsets are pixel-exact
-  useEffect(() => {
-    const measure = () => {
-      const sheet = sheetRef.current;
-      if (!sheet || window.innerWidth >= 640) return;
-      const sheetRect = sheet.getBoundingClientRect();
-      const inkRect = inkSectionRef.current?.getBoundingClientRect();
-      const styleRect = styleSectionRef.current?.getBoundingClientRect();
-      const fullH = Math.max(300, Math.round(sheetRect.height));
-      const halfH = inkRect
-        ? Math.round(inkRect.bottom - sheetRect.top + 12)
-        : Math.round(fullH * 0.52);
-      const peekH = styleRect
-        ? Math.round(styleRect.bottom - sheetRect.top + 10)
-        : 64;
-      setSheetMetrics({ fullH, halfH, peekH });
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [style]);
-
-  const getSnapOffset = (snap: 'peek' | 'half' | 'full'): number => {
-    if (snap === 'full') return 0;
-    if (snap === 'half') return Math.max(0, sheetMetrics.fullH - sheetMetrics.halfH);
-    return Math.max(0, sheetMetrics.fullH - sheetMetrics.peekH);
-  };
-
-  const sheetOffsetY = getSnapOffset(sheetSnap);
-
-  const handleSheetPointerDown = (e: React.PointerEvent<HTMLElement>) => {
-    if (window.innerWidth >= 640) return;
-    const target = e.target as HTMLElement;
-    // Never hijack horizontal range slider dragging or date picker interaction
-    if (target.closest('input[type="range"], input[type="date"]')) return;
-    const fromHandle = Boolean(target.closest('[data-sheet-handle="true"]'));
-    const baseOffset = getSnapOffset(sheetSnap);
-    sheetDragRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      startTime: performance.now(),
-      baseOffset,
-      currentOffset: baseOffset,
-      active: false,
-      fromHandle,
-    };
-  };
-
-  const handleSheetPointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    const drag = sheetDragRef.current;
-    const sheet = sheetRef.current;
-    if (!drag || !sheet || drag.pointerId !== e.pointerId) return;
-
-    const dx = e.clientX - drag.startX;
-    const dy = e.clientY - drag.startY;
-
-    if (!drag.active) {
-      // Wait for clear vertical intent before claiming the gesture so normal button taps still work
-      if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx)) return;
-      drag.active = true;
-      try {
-        sheet.setPointerCapture(e.pointerId);
-      } catch {
-        // Ignore if pointer already released
-      }
-      sheet.style.transition = 'none';
-    }
-
-    const maxOffset = getSnapOffset('peek');
-    let next = drag.baseOffset + dy;
-    // Subtle iOS rubber-band resistance past top/bottom bounds
-    if (next < 0) next = next * 0.22;
-    else if (next > maxOffset) next = maxOffset + (next - maxOffset) * 0.22;
-
-    drag.currentOffset = next;
-    sheet.style.transform = `translate3d(0, ${next.toFixed(1)}px, 0)`;
-  };
-
-  const finishSheetDrag = (e: React.PointerEvent<HTMLElement>) => {
-    const drag = sheetDragRef.current;
-    const sheet = sheetRef.current;
-    if (!drag || !sheet || drag.pointerId !== e.pointerId) return;
-    sheetDragRef.current = null;
-
-    if (!drag.active) {
-      if (drag.fromHandle) {
-        setSheetSnap((prev) => (prev === 'half' ? 'full' : prev === 'full' ? 'peek' : 'half'));
-      }
-      return;
-    }
-
-    try {
-      if (sheet.hasPointerCapture(e.pointerId)) {
-        sheet.releasePointerCapture(e.pointerId);
-      }
-    } catch {
-      // Ignore
-    }
-
-    const dt = Math.max(16, performance.now() - drag.startTime);
-    const dy = e.clientY - drag.startY;
-    const velocity = dy / dt; // px/ms (negative = flick up, positive = flick down)
-
-    const fullY = 0;
-    const halfY = getSnapOffset('half');
-    const peekY = getSnapOffset('peek');
-
-    let nextSnap: 'peek' | 'half' | 'full' = sheetSnap;
-    if (velocity < -0.45) {
-      nextSnap = sheetSnap === 'peek' ? 'half' : 'full';
-    } else if (velocity > 0.45) {
-      nextSnap = sheetSnap === 'full' ? 'half' : 'peek';
-    } else {
-      const y = drag.currentOffset;
-      const dists: Array<['full' | 'half' | 'peek', number]> = [
-        ['full', Math.abs(y - fullY)],
-        ['half', Math.abs(y - halfY)],
-        ['peek', Math.abs(y - peekY)],
-      ];
-      dists.sort((a, b) => a[1] - b[1]);
-      nextSnap = dists[0][0];
-    }
-
-    // Re-enable silky spring easing and snap cleanly to target offset
-    sheet.style.transition = '';
-    sheet.style.transform = `translate3d(0, ${getSnapOffset(nextSnap)}px, 0)`;
-    setSheetSnap(nextSnap);
-  };
-
   const handleExport = async () => {
     await document.fonts.ready;
     const [w, h] = EXPORT_DIMENSIONS[aspectRatio];
@@ -524,12 +397,58 @@ export default function App() {
         }}
       />
 
-      {/* Preview Stage (> 60% viewport width on desktop; maximized above mobile bottom sheet) */}
-      <main
-        className={`flex-1 min-h-0 min-w-0 flex items-center justify-center p-3 sm:p-5 lg:p-7 relative overflow-hidden transition-[padding] duration-300 ${
-          sheetSnap === 'peek' ? 'pb-[124px] sm:pb-5 lg:pb-7' : 'pb-[264px] sm:pb-5 lg:pb-7'
-        }`}
-      >
+      {/* Hidden File Input (shared by mobile dock & desktop rail) */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleUpload}
+        className="hidden"
+      />
+
+      {/* Mobile Top Minimal Frosted Header (iOS Photos / VSCO style: Style + Replay + Export) */}
+      <header className="sm:hidden relative z-20 shrink-0 px-3 pt-2 pb-1 flex items-center justify-between gap-2">
+        <div className="h-7 w-[124px] p-0.5 frosted-panel rounded-[8px] grid grid-cols-2 gap-0.5">
+          {([
+            { id: 'almanac', label: '黄历' },
+            { id: 'bauhaus', label: '今日签' },
+          ] as { id: CalendarStyle; label: string }[]).map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setStyle(item.id)}
+              className={`text-[11px] font-semibold rounded-[6px] transition-all ${
+                style === item.id
+                  ? 'bg-white text-[#1A1B19] shadow-[0_1px_2px_rgba(20,22,20,0.08)]'
+                  : 'text-[#656862]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowRitual(true)}
+            title="重温今日签仪"
+            aria-label="重温今日签仪"
+            className="h-7 w-7 flex items-center justify-center frosted-panel rounded-[8px] text-[#52544F] active:scale-95 transition-transform"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleExport}
+            className="h-7 px-3 inline-flex items-center gap-1 rounded-[8px] bg-[#1A1B19]/92 active:bg-[#1A1B19] text-white text-[11px] font-semibold tracking-wide shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+          >
+            <Download className="w-3 h-3" /> 保存
+          </button>
+        </div>
+      </header>
+
+      {/* Preview Stage (Always ~75% height unobstructed on mobile; > 70% width on desktop) */}
+      <main className="flex-1 min-h-0 min-w-0 flex items-center justify-center px-3 py-2 sm:p-5 lg:p-7 relative overflow-hidden">
         <canvas
           ref={canvasRef}
           onPointerDown={handlePointerDown}
@@ -570,22 +489,14 @@ export default function App() {
         )}
         {/* Auto-dismissing 3s frosted-glass gesture hint pill (mobile & desktop) */}
         {showGestureHint && !showTransformHud && !showRitual && (
-          <div
-            className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full frosted-panel text-[11px] font-medium text-[#353733] whitespace-nowrap animate-ritual-reveal ${
-              sheetSnap === 'peek' ? 'bottom-[132px] sm:bottom-4' : 'bottom-[272px] sm:bottom-4'
-            }`}
-          >
+          <div className="pointer-events-none absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-1.5 px-3 py-1 rounded-full frosted-panel text-[11px] font-medium text-[#353733] whitespace-nowrap animate-ritual-reveal">
             <Move className="w-3 h-3 opacity-70" />
             <span>单指拖动 · 双指缩放底图</span>
           </div>
         )}
         {/* Live transform HUD pill while dragging/pinching/zooming + one-tap reset */}
         {showTransformHud && !showRitual && (
-          <div
-            className={`absolute left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-2 px-3 py-1 rounded-full frosted-panel text-[11px] text-[#1A1B19] whitespace-nowrap ${
-              sheetSnap === 'peek' ? 'bottom-[132px] sm:bottom-4' : 'bottom-[272px] sm:bottom-4'
-            }`}
-          >
+          <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-2 px-3 py-1 rounded-full frosted-panel text-[11px] text-[#1A1B19] whitespace-nowrap">
             <span className="font-mono font-medium">{photoScale.toFixed(2)}×</span>
             <button
               type="button"
@@ -604,53 +515,212 @@ export default function App() {
         )}
       </main>
 
-      {/* Mobile GPU-Accelerated Whole-Panel Frosted Bottom Sheet / Desktop Floating Frosted Control Rail */}
-      <aside
-        ref={sheetRef}
-        onPointerDown={handleSheetPointerDown}
-        onPointerMove={handleSheetPointerMove}
-        onPointerUp={finishSheetDrag}
-        onPointerCancel={finishSheetDrag}
-        style={{
-          transform: `translate3d(0, ${sheetOffsetY}px, 0)`,
-        }}
-        className="mobile-sheet fixed inset-x-0 bottom-[54px] z-20 rounded-t-[18px] frosted-panel px-3.5 pt-1.5 pb-3.5 flex flex-col justify-between gap-2 will-change-transform touch-pan-x sm:static sm:bottom-auto sm:w-[220px] md:w-[236px] lg:w-[254px] sm:shrink-0 sm:my-3 sm:mr-3 sm:rounded-[14px] sm:py-3 sm:overflow-hidden sm:!transform-none"
+      {/* Mobile Bottom 2-Layer Frosted Photo-Editor Dock (iOS Photos / VSCO style — NEVER covers the photo) */}
+      <section
+        aria-label="移动端精修工具栏"
+        className="sm:hidden relative z-20 shrink-0 mx-2.5 mb-[max(8px,env(safe-area-inset-bottom))] rounded-[16px] frosted-panel px-3 pt-2.5 pb-2 space-y-2"
       >
-        {/* Mobile Drag Handle (whole sheet is draggable; tapping handle cycles snaps) */}
-        <div
-          data-sheet-handle="true"
-          role="button"
-          tabIndex={0}
-          aria-label={sheetSnap === 'full' ? '收起参数面板' : '上拉展开更多参数'}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setSheetSnap((prev) => (prev === 'half' ? 'full' : prev === 'full' ? 'peek' : 'half'));
-            }
-          }}
-          className="sm:hidden flex items-center justify-center relative py-1 cursor-ns-resize select-none shrink-0"
-        >
-          <span className="w-9 h-1 rounded-full bg-[#1A1B19]/22" />
-          <span className="absolute right-0 inline-flex items-center gap-0.5 text-[10px] font-medium text-[#656862]">
-            {sheetSnap === 'full' ? (
-              <>
-                收起 <ChevronDown className="w-3 h-3" />
-              </>
-            ) : sheetSnap === 'peek' ? (
-              <>
-                调色 <ChevronUp className="w-3 h-3" />
-              </>
-            ) : (
-              <>
-                更多参数 <ChevronUp className="w-3 h-3" />
-              </>
-            )}
-          </span>
+        {/* Active Single-Control Strip (live preview stays 100% visible above) */}
+        <div className="min-h-[42px] flex items-center">
+          {mobileTool === 'photo' && (
+            <div className="w-full flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="flex-1 h-8 flex items-center justify-center gap-1.5 text-[11.5px] font-semibold bg-[#1A1B19]/90 active:bg-[#1A1B19] text-white rounded-[8px] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
+              >
+                <Upload className="w-3.5 h-3.5" /> 上传照片
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPhotoOffsetX(0);
+                  setPhotoOffsetY(0);
+                  setPhotoScale(1.2);
+                }}
+                className="h-8 px-3 inline-flex items-center gap-1 text-[11px] font-medium frosted-chip rounded-[8px] text-[#353733]"
+              >
+                <RotateCcw className="w-3 h-3" /> 复位构图
+              </button>
+            </div>
+          )}
+
+          {mobileTool === 'ink' && (
+            <div className="w-full flex items-center gap-1.5">
+              <div className="flex-1 h-8 p-0.5 frosted-well rounded-[8px] grid grid-cols-5 gap-1">
+                {[autoDominant, autoAccent, ...PRESET_INKS].map((c, idx) => (
+                  <button
+                    key={`${idx}-${c}`}
+                    type="button"
+                    onClick={() => {
+                      setInkColor(c);
+                      setPickingColor(false);
+                    }}
+                    title={c}
+                    className={`rounded-[6px] transition-all ${
+                      inkColor === c
+                        ? 'ring-1.5 ring-[#1A1B19] ring-offset-1 ring-offset-white/80'
+                        : 'opacity-80'
+                    }`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPickingColor((p) => !p)}
+                title="从画布图片吸色"
+                className={`h-8 px-2.5 shrink-0 inline-flex items-center gap-1 rounded-[8px] text-[11px] font-medium transition-colors ${
+                  pickingColor
+                    ? 'bg-[#1A1B19]/90 text-white'
+                    : 'frosted-chip text-[#353733]'
+                }`}
+              >
+                <Pipette className="w-3.5 h-3.5" /> {pickingColor ? '点图吸色' : '吸色'}
+              </button>
+            </div>
+          )}
+
+          {mobileTool === 'blur' && (
+            <div className="w-full space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-medium text-[#52544F]">
+                <span>高斯模糊</span>
+                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[5px] frosted-chip text-[#1A1B19]">
+                  {blur}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={32}
+                step={1}
+                value={blur}
+                onChange={(e) => setBlur(Number(e.target.value))}
+                className="w-full pill-slider"
+              />
+            </div>
+          )}
+
+          {mobileTool === 'noise' && (
+            <div className="w-full space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-medium text-[#52544F]">
+                <span>{style === 'bauhaus' ? 'ASCII 密度' : '硫酸纸噪点'}</span>
+                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[5px] frosted-chip text-[#1A1B19]">
+                  {Math.round(noise * 100)}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0.1}
+                max={1}
+                step={0.02}
+                value={noise}
+                onChange={(e) => setNoise(Number(e.target.value))}
+                className="w-full pill-slider"
+              />
+            </div>
+          )}
+
+          {mobileTool === 'motion' && (
+            <div className="w-full space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-medium text-[#52544F]">
+                <span>背景动感</span>
+                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[5px] frosted-chip text-[#1A1B19]">
+                  {motionBlur}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={36}
+                step={1}
+                value={motionBlur}
+                onChange={(e) => setMotionBlur(Number(e.target.value))}
+                className="w-full pill-slider"
+              />
+            </div>
+          )}
+
+          {mobileTool === 'ratio' && (
+            <div className="w-full h-8 p-0.5 frosted-well rounded-[8px] grid grid-cols-3 gap-1">
+              {(['9:16', '3:4', '1:1'] as AspectRatio[]).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setAspectRatio(r)}
+                  className={`flex items-center justify-center gap-1.5 rounded-[6px] text-[11px] font-mono transition-all ${
+                    aspectRatio === r
+                      ? 'bg-white/95 text-[#1A1B19] font-semibold shadow-[0_1px_3px_rgba(20,22,20,0.08)]'
+                      : 'text-[#656862]'
+                  }`}
+                >
+                  {r === '9:16' && <span className="w-2 h-3 border-[1.4px] border-current rounded-[1.5px]" />}
+                  {r === '3:4' && <span className="w-2.5 h-3 border-[1.4px] border-current rounded-[1.5px]" />}
+                  {r === '1:1' && <span className="w-2.5 h-2.5 border-[1.4px] border-current rounded-[1.5px]" />}
+                  <span>{r}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {mobileTool === 'date' && (
+            <div className="w-full flex items-center gap-2">
+              <input
+                type="date"
+                value={dateStr}
+                onChange={(e) => e.target.value && setDateStr(e.target.value)}
+                className="flex-1 min-w-0 h-8 px-2.5 text-[11.5px] font-medium frosted-chip rounded-[8px] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setDateStr(todayStr)}
+                className="h-8 px-3 text-[11.5px] font-semibold frosted-chip rounded-[8px]"
+              >
+                今天
+              </button>
+            </div>
+          )}
         </div>
 
+        {/* Bottom Single-Row Icon Tool Selector */}
+        <div className="grid grid-cols-7 gap-0.5 pt-1 border-t border-black/[0.05]">
+          {([
+            { id: 'photo', label: '照片', Icon: ImagePlus },
+            { id: 'ink', label: '墨色', Icon: Palette },
+            { id: 'blur', label: '模糊', Icon: Droplet },
+            { id: 'noise', label: style === 'bauhaus' ? '密度' : '噪点', Icon: SlidersHorizontal },
+            { id: 'motion', label: '动感', Icon: Wind },
+            { id: 'ratio', label: '画幅', Icon: Crop },
+            { id: 'date', label: '日期', Icon: Calendar },
+          ] as const).map(({ id, label, Icon }) => {
+            const active = mobileTool === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setMobileTool(id);
+                  if (id !== 'ink') setPickingColor(false);
+                }}
+                className={`py-1 rounded-[8px] flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                  active
+                    ? 'bg-white/90 text-[#1A1B19] shadow-[0_1px_2px_rgba(20,22,20,0.06)]'
+                    : 'text-[#6D706A]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span className="text-[9.5px] font-medium leading-none">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Desktop Floating Frosted Control Rail (640px+ untouched) */}
+      <aside className="hidden sm:flex relative z-10 sm:w-[220px] md:w-[236px] lg:w-[254px] shrink-0 my-3 mr-3 rounded-[14px] frosted-panel px-3.5 py-3 flex-col justify-between gap-2 overflow-hidden">
         <div className="space-y-2">
           {/* 0. Style Switcher (黄历 | 今日签) */}
-          <div ref={styleSectionRef} className="h-7 p-0.5 frosted-well rounded-[8px] grid grid-cols-2 gap-1">
+          <div className="h-7 p-0.5 frosted-well rounded-[8px] grid grid-cols-2 gap-1">
             {([
               { id: 'almanac', label: '黄历' },
               { id: 'bauhaus', label: '今日签' },
@@ -696,13 +766,6 @@ export default function App() {
 
           {/* 2. Photo Upload */}
           <div className="flex items-center gap-1.5">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleUpload}
-              className="hidden"
-            />
             <button
               onClick={() => fileInputRef.current?.click()}
               className="flex-1 h-7 flex items-center justify-center gap-1.5 text-[11px] font-semibold bg-[#1A1B19]/88 hover:bg-[#1A1B19] backdrop-blur-md text-white rounded-[8px] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_6px_rgba(20,22,20,0.12)] transition-colors"
@@ -722,8 +785,8 @@ export default function App() {
             </button>
           </div>
 
-          {/* 3. Ink Color Palette Bar (default mobile rest stop in half snap) */}
-          <div ref={inkSectionRef} className="space-y-1">
+          {/* 3. Ink Color Palette Bar */}
+          <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px] font-medium text-[#52544F]">
               <span>墨色</span>
               <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-[5px] frosted-chip text-[#353733]">
@@ -851,21 +914,11 @@ export default function App() {
         {/* Desktop Save PNG CTA */}
         <button
           onClick={handleExport}
-          className="hidden sm:flex w-full h-8 items-center justify-center gap-1.5 bg-[#1A1B19]/90 hover:bg-[#1A1B19] backdrop-blur-md text-white text-[11px] font-semibold tracking-wide rounded-[8px] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_4px_12px_rgba(20,22,20,0.14)] transition-colors"
+          className="w-full h-8 flex items-center justify-center gap-1.5 bg-[#1A1B19]/90 hover:bg-[#1A1B19] backdrop-blur-md text-white text-[11px] font-semibold tracking-wide rounded-[8px] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_4px_12px_rgba(20,22,20,0.14)] transition-colors"
         >
           <Download className="w-3.5 h-3.5" /> 保存 PNG · {EXPORT_DIMENSIONS[aspectRatio].join('×')}
         </button>
       </aside>
-
-      {/* Mobile Fixed Bottom Save PNG Bar (always pinned above safe area while sheet slides behind smoothly) */}
-      <div className="sm:hidden fixed inset-x-0 bottom-0 z-30 px-3.5 pt-2 pb-[max(12px,env(safe-area-inset-bottom))] bg-[#F7F7F3]/92 backdrop-blur-xl border-t border-white/85">
-        <button
-          onClick={handleExport}
-          className="w-full h-9 flex items-center justify-center gap-1.5 bg-[#1A1B19]/92 active:bg-[#1A1B19] text-white text-[11.5px] font-semibold tracking-wide rounded-[9px] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_4px_12px_rgba(20,22,20,0.14)] transition-colors"
-        >
-          <Download className="w-3.5 h-3.5" /> 保存 PNG · {EXPORT_DIMENSIONS[aspectRatio].join('×')}
-        </button>
-      </div>
 
       {showRitual && (
         <RitualOverlay
