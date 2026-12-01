@@ -407,15 +407,24 @@ export default function RitualOverlay({
                 {/* 2. Center Emblem: 待 + Wide Hexagon (今日签 / 今日黄历) + 启 & Frosted Pill CTA */}
                 <div className="relative my-auto flex flex-col items-center justify-center gap-3.5 sm:gap-4">
                   <div className="flex items-center justify-center gap-1 sm:gap-1.5">
-                    {/* Left circle: 待 */}
+                    {/* Left circle: 待 (SVG circle stroke matched to center hexagon weight) */}
                     <span
-                      className={`${
+                      className={`relative ${
                         isBauhaus
-                          ? 'w-[15px] h-[15px] text-[8.5px] sm:w-[18px] sm:h-[18px] sm:text-[10px]'
+                          ? 'w-[16px] h-[16px] text-[8.5px] sm:w-[19px] sm:h-[19px] sm:text-[10px]'
                           : 'w-[22px] h-[22px] text-[12px]'
-                      } shrink-0 rounded-full border-[1.2px] border-current flex items-center justify-center font-bold leading-none`}
+                      } shrink-0 flex items-center justify-center font-bold leading-none`}
                     >
-                      待
+                      <svg viewBox="0 0 24 24" className="absolute inset-0 w-full h-full" fill="none">
+                        <circle
+                          cx="12"
+                          cy="12"
+                          r="10.6"
+                          stroke="currentColor"
+                          strokeWidth={isBauhaus ? '2.2' : '2.0'}
+                        />
+                      </svg>
+                      <span className="relative">待</span>
                     </span>
 
                     {/* Center wide 6-point hexagon badge */}
@@ -448,15 +457,24 @@ export default function RitualOverlay({
                       </span>
                     </div>
 
-                    {/* Right circle: 启 */}
+                    {/* Right circle: 启 (SVG circle stroke matched to center hexagon weight) */}
                     <span
-                      className={`${
+                      className={`relative ${
                         isBauhaus
-                          ? 'w-[15px] h-[15px] text-[8.5px] sm:w-[18px] sm:h-[18px] sm:text-[10px]'
+                          ? 'w-[16px] h-[16px] text-[8.5px] sm:w-[19px] sm:h-[19px] sm:text-[10px]'
                           : 'w-[22px] h-[22px] text-[12px]'
-                      } shrink-0 rounded-full border-[1.2px] border-current flex items-center justify-center font-bold leading-none`}
+                      } shrink-0 flex items-center justify-center font-bold leading-none`}
                     >
-                      启
+                      <svg viewBox="0 0 24 24" className="absolute inset-0 w-full h-full" fill="none">
+                        <circle
+                          cx="12"
+                          cy="12"
+                          r="10.6"
+                          stroke="currentColor"
+                          strokeWidth={isBauhaus ? '2.2' : '2.0'}
+                        />
+                      </svg>
+                      <span className="relative">启</span>
                     </span>
                   </div>
 
@@ -488,11 +506,20 @@ export default function RitualOverlay({
                 <div className="relative flex flex-col items-center gap-1.5 pb-0.5 opacity-45 select-none">
                   <div className="flex items-center justify-center gap-1">
                     <span
-                      className={`${
-                        isBauhaus ? 'w-[24px] h-[24px] text-[12px]' : 'w-[28px] h-[28px] text-[14px]'
-                      } rounded-full border-[1.3px] border-current flex items-center justify-center font-medium leading-none`}
+                      className={`relative ${
+                        isBauhaus ? 'w-[25px] h-[25px] text-[12px]' : 'w-[29px] h-[29px] text-[14px]'
+                      } flex items-center justify-center font-medium leading-none`}
                     >
-                      {ganChar}
+                      <svg viewBox="0 0 28 28" className="absolute inset-0 w-full h-full" fill="none">
+                        <circle
+                          cx="14"
+                          cy="14"
+                          r="12.2"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                        />
+                      </svg>
+                      <span className="relative">{ganChar}</span>
                     </span>
                     <span
                       className={`relative ${
@@ -503,7 +530,7 @@ export default function RitualOverlay({
                         <polygon
                           points="14,1.5 25,7.75 25,20.25 14,26.5 3,20.25 3,7.75"
                           stroke="currentColor"
-                          strokeWidth="1.4"
+                          strokeWidth="1.5"
                         />
                       </svg>
                       <span className="relative">{zhiChar}</span>
