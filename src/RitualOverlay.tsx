@@ -418,45 +418,48 @@ export default function RitualOverlay({
                     className="flex items-center justify-center"
                     style={{ gap: isBauhaus ? '2.4cqw' : '2.1cqw' }}
                   >
-                    {/* Left circle: 待 */}
+                    {/* Left circle: 待 — exact Figma 66:679 (46.96px ring, 3.8px bold stroke, 30.95px bold glyph) */}
                     <span
                       className="relative shrink-0 flex items-center justify-center font-bold leading-none"
                       style={{
                         width: isBauhaus ? '7.26cqw' : '6.24cqw',
                         height: isBauhaus ? '7.26cqw' : '6.24cqw',
                         fontSize: isBauhaus ? '4.78cqw' : '4.11cqw',
+                        filter: 'drop-shadow(0 1px 1.2px rgba(0,0,0,0.12))',
                       }}
                     >
-                      <svg viewBox="0 0 24 24" className="absolute inset-0 w-full h-full" fill="none">
+                      <svg viewBox="0 0 47 47" className="absolute inset-0 w-full h-full" fill="none">
                         <circle
-                          cx="12"
-                          cy="12"
-                          r="10.7"
+                          cx="23.5"
+                          cy="23.5"
+                          r="21.5"
                           stroke="currentColor"
-                          strokeWidth="2.15"
+                          strokeWidth="3.8"
                         />
                       </svg>
-                      <span className="relative">待</span>
+                      <span className="relative" style={{ transform: 'translateY(-0.02em)' }}>
+                        待
+                      </span>
                     </span>
 
-                    {/* Center wide 6-point hexagon badge (exact Figma 48.86% / 42.0% width ratio) */}
+                    {/* Center wide 6-point hexagon badge (exact Figma visible polygon 42.3cqw / 36.4cqw) */}
                     <div
                       className="relative flex items-center justify-center"
                       style={{
-                        width: isBauhaus ? '48.86cqw' : '42cqw',
+                        width: isBauhaus ? '45.2cqw' : '40.5cqw',
                         height: isBauhaus ? '17.77cqw' : '16.48cqw',
                       }}
                     >
                       <svg
-                        viewBox="0 0 160 58"
+                        viewBox="0 0 274 115"
                         className="absolute inset-0 w-full h-full"
                         preserveAspectRatio="none"
                         fill="none"
                       >
                         <polygon
-                          points="80,2 158,15 158,43 80,56 2,43 2,15"
+                          points="137,3.5 270.5,27 270.5,88 137,111.5 3.5,88 3.5,27"
                           stroke="currentColor"
-                          strokeWidth="2.4"
+                          strokeWidth="5.2"
                           strokeLinejoin="miter"
                         />
                       </svg>
@@ -468,25 +471,28 @@ export default function RitualOverlay({
                       </span>
                     </div>
 
-                    {/* Right circle: 启 */}
+                    {/* Right circle: 启 — exact Figma 66:679 */}
                     <span
                       className="relative shrink-0 flex items-center justify-center font-bold leading-none"
                       style={{
                         width: isBauhaus ? '7.26cqw' : '6.24cqw',
                         height: isBauhaus ? '7.26cqw' : '6.24cqw',
                         fontSize: isBauhaus ? '4.78cqw' : '4.11cqw',
+                        filter: 'drop-shadow(0 1px 1.2px rgba(0,0,0,0.12))',
                       }}
                     >
-                      <svg viewBox="0 0 24 24" className="absolute inset-0 w-full h-full" fill="none">
+                      <svg viewBox="0 0 47 47" className="absolute inset-0 w-full h-full" fill="none">
                         <circle
-                          cx="12"
-                          cy="12"
-                          r="10.7"
+                          cx="23.5"
+                          cy="23.5"
+                          r="21.5"
                           stroke="currentColor"
-                          strokeWidth="2.15"
+                          strokeWidth="3.8"
                         />
                       </svg>
-                      <span className="relative">启</span>
+                      <span className="relative" style={{ transform: 'translateY(-0.02em)' }}>
+                        启
+                      </span>
                     </span>
                   </div>
 
@@ -526,6 +532,7 @@ export default function RitualOverlay({
                   className="relative flex flex-col items-center opacity-45 select-none"
                   style={{ gap: isBauhaus ? '2.4cqw' : '2.1cqw' }}
                 >
+                  {/* Exact Figma 66:677: 丙 (74.12x74.12) + 5.31px gap + 午 (68.61x79.22 tight non-square viewBox) */}
                   <div
                     className="flex items-center justify-center"
                     style={{ gap: isBauhaus ? '0.82cqw' : '0.7cqw' }}
@@ -535,16 +542,16 @@ export default function RitualOverlay({
                       style={{
                         width: isBauhaus ? '11.46cqw' : '9.85cqw',
                         height: isBauhaus ? '11.46cqw' : '9.85cqw',
-                        fontSize: isBauhaus ? '6.6cqw' : '5.7cqw',
+                        fontSize: isBauhaus ? '6.83cqw' : '5.88cqw',
                       }}
                     >
-                      <svg viewBox="0 0 28 28" className="absolute inset-0 w-full h-full" fill="none">
+                      <svg viewBox="0 0 74.12 74.12" className="absolute inset-0 w-full h-full" fill="none">
                         <circle
-                          cx="14"
-                          cy="14"
-                          r="12.1"
+                          cx="37.06"
+                          cy="37.06"
+                          r="34.9"
                           stroke="currentColor"
-                          strokeWidth="1.85"
+                          strokeWidth="4.3"
                         />
                       </svg>
                       <span className="relative">{ganChar}</span>
@@ -552,16 +559,17 @@ export default function RitualOverlay({
                     <span
                       className="relative flex items-center justify-center font-medium leading-none"
                       style={{
-                        width: isBauhaus ? '12.25cqw' : '10.53cqw',
+                        width: isBauhaus ? '10.61cqw' : '9.12cqw',
                         height: isBauhaus ? '12.25cqw' : '10.53cqw',
-                        fontSize: isBauhaus ? '6.6cqw' : '5.7cqw',
+                        fontSize: isBauhaus ? '6.83cqw' : '5.88cqw',
                       }}
                     >
-                      <svg viewBox="0 0 28 28" className="absolute inset-0 w-full h-full" fill="none">
+                      <svg viewBox="0 0 68.61 79.22" className="absolute inset-0 w-full h-full" fill="none">
                         <polygon
-                          points="14,1.6 24.8,7.8 24.8,20.2 14,26.4 3.2,20.2 3.2,7.8"
+                          points="34.305,2.5 66.4,21.0 66.4,58.22 34.305,76.72 2.21,58.22 2.21,21.0"
                           stroke="currentColor"
-                          strokeWidth="1.85"
+                          strokeWidth="4.3"
+                          strokeLinejoin="miter"
                         />
                       </svg>
                       <span className="relative">{zhiChar}</span>
