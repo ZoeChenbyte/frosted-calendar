@@ -596,8 +596,12 @@ export default function RitualOverlay({
                       }}
                     />
                     <span
-                      className="font-bold tracking-[-0.02em] leading-none"
-                      style={{ fontSize: isBauhaus ? '2.8cqw' : '2.41cqw' }}
+                      className="font-black tracking-[-0.02em] leading-none"
+                      style={{
+                        fontSize: isBauhaus ? '2.8cqw' : '2.41cqw',
+                        fontWeight: 900,
+                        WebkitTextStroke: '0.028em currentColor',
+                      }}
                     >
                       {day.lunarShortCn}
                     </span>
