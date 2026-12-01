@@ -296,25 +296,28 @@ export default function RitualOverlay({
           {/* LAYER A (Behind): Full-bleed motion-blurred backdrop — PURE opacity fade-in, zero movement */}
           <canvas
             ref={backdropCanvasRef}
-            className={`absolute inset-0 w-full h-full block rounded-[4px] shadow-[0_24px_64px_rgba(18,20,18,0.18)] transition-opacity duration-[1400ms] ease-out ${
+            className={`absolute inset-0 w-full h-full block rounded-[4px] shadow-[0_24px_64px_rgba(18,20,18,0.18)] transition-opacity duration-[1100ms] ease-out ${
               isRevealed ? 'opacity-100' : 'opacity-0'
             }`}
           />
 
-          {/* LAYER B (Front): Pixel-locked real 黄历 / 今日签 card + tear-off vellum cover */}
+          {/* LAYER B (Front): Physical landing curve — exponential decel + rapid shadow tightening */}
           <div
-            className={`absolute transition-[transform,box-shadow] duration-[1400ms] ease-out ${
-              isRevealed
-                ? 'shadow-none'
-                : 'shadow-[0_26px_68px_rgba(18,20,18,0.16),0_4px_14px_rgba(18,20,18,0.07)]'
-            }`}
+            className="absolute"
             style={{
               left: `${(cardRect.px / POSTER_W) * 100}%`,
               top: `${(cardRect.py / POSTER_H) * 100}%`,
               width: `${(cardRect.pw / POSTER_W) * 100}%`,
               height: `${(cardRect.ph / POSTER_H) * 100}%`,
-              transform: isRevealed ? 'scale(1)' : `scale(${isBauhaus ? 1.45 : 1.12})`,
+              transform: isRevealed
+                ? 'scale(1) translate3d(0, 0, 0)'
+                : `scale(${isBauhaus ? 1.45 : 1.12}) translate3d(0, -6px, 0)`,
               transformOrigin: 'center center',
+              boxShadow: isRevealed
+                ? '0 0 0 rgba(18, 20, 18, 0), 0 0 0 rgba(18, 20, 18, 0)'
+                : '0 38px 84px rgba(18, 20, 18, 0.22), 0 10px 24px rgba(18, 20, 18, 0.10)',
+              transition:
+                'transform 780ms cubic-bezier(0.19, 1, 0.22, 1), box-shadow 560ms cubic-bezier(0.19, 1, 0.22, 1)',
             }}
           >
             <canvas ref={cardCanvasRef} className="w-full h-full block rounded-[2px]" />
@@ -407,7 +410,7 @@ export default function RitualOverlay({
                 {/* 2. Center Emblem: 待 + Wide Hexagon (今日签 / 今日黄历) + 启 & Frosted Pill CTA */}
                 <div className="relative my-auto flex flex-col items-center justify-center gap-3.5 sm:gap-4">
                   <div className="flex items-center justify-center gap-1 sm:gap-1.5">
-                    {/* Left circle: 待 (SVG circle stroke matched to center hexagon weight) */}
+                    {/* Left circle: 待 (SVG circle stroke matched to Figma outline-stroke weight) */}
                     <span
                       className={`relative ${
                         isBauhaus
@@ -419,9 +422,9 @@ export default function RitualOverlay({
                         <circle
                           cx="12"
                           cy="12"
-                          r="10.6"
+                          r="10.7"
                           stroke="currentColor"
-                          strokeWidth={isBauhaus ? '2.2' : '2.0'}
+                          strokeWidth="2.15"
                         />
                       </svg>
                       <span className="relative">待</span>
@@ -457,7 +460,7 @@ export default function RitualOverlay({
                       </span>
                     </div>
 
-                    {/* Right circle: 启 (SVG circle stroke matched to center hexagon weight) */}
+                    {/* Right circle: 启 (SVG circle stroke matched to Figma outline-stroke weight) */}
                     <span
                       className={`relative ${
                         isBauhaus
@@ -469,9 +472,9 @@ export default function RitualOverlay({
                         <circle
                           cx="12"
                           cy="12"
-                          r="10.6"
+                          r="10.7"
                           stroke="currentColor"
-                          strokeWidth={isBauhaus ? '2.2' : '2.0'}
+                          strokeWidth="2.15"
                         />
                       </svg>
                       <span className="relative">启</span>
@@ -514,9 +517,9 @@ export default function RitualOverlay({
                         <circle
                           cx="14"
                           cy="14"
-                          r="12.2"
+                          r="12.1"
                           stroke="currentColor"
-                          strokeWidth="1.5"
+                          strokeWidth="1.85"
                         />
                       </svg>
                       <span className="relative">{ganChar}</span>
@@ -528,9 +531,9 @@ export default function RitualOverlay({
                     >
                       <svg viewBox="0 0 28 28" className="absolute inset-0 w-full h-full" fill="none">
                         <polygon
-                          points="14,1.5 25,7.75 25,20.25 14,26.5 3,20.25 3,7.75"
+                          points="14,1.6 24.8,7.8 24.8,20.2 14,26.4 3.2,20.2 3.2,7.8"
                           stroke="currentColor"
-                          strokeWidth="1.5"
+                          strokeWidth="1.85"
                         />
                       </svg>
                       <span className="relative">{zhiChar}</span>
