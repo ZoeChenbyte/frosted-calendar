@@ -232,6 +232,10 @@ export default function RitualOverlay({
 
   const mm = String(day.month).padStart(2, '0');
   const dd = String(day.day).padStart(2, '0');
+  const ganChar = day.ganZhiYear.slice(0, 1);
+  const zhiChar = day.ganZhiYear.slice(1, 2);
+  const weekdayShort = day.weekdayEn.slice(0, 3);
+  const monthShort = day.monthEn.slice(0, 3);
 
   const coverTransform = isBauhaus
     ? `translateX(${dragProgress * 108}%) rotate(${dragProgress * 5}deg)`
@@ -333,8 +337,8 @@ export default function RitualOverlay({
                   }
                 }}
                 className={`absolute inset-x-0 bottom-0 ${
-                  isBauhaus ? 'top-0 rounded-[2px]' : 'top-[5.2%] rounded-b-[2px]'
-                } flex flex-col justify-between p-4 sm:p-5 cursor-grab active:cursor-grabbing touch-none overflow-hidden shadow-[0_14px_36px_rgba(18,20,18,0.14)]`}
+                  isBauhaus ? 'top-0 rounded-[2px] p-2.5 sm:p-4' : 'top-[5.2%] rounded-b-[2px] p-4 sm:p-5'
+                } flex flex-col justify-between cursor-grab active:cursor-grabbing touch-none overflow-hidden shadow-[0_14px_36px_rgba(18,20,18,0.14)]`}
                 style={{
                   backgroundColor: 'rgba(248, 248, 245, 0.80)',
                   backdropFilter: 'blur(11px)',
@@ -363,23 +367,114 @@ export default function RitualOverlay({
                     backgroundSize: '210px 210px',
                   }}
                 />
-                <div className="relative flex items-center justify-between gap-2 font-mono text-[8px] sm:text-[9px] tracking-[0.08em] opacity-60 uppercase whitespace-nowrap">
-                  <span>{isBauhaus ? 'VELLUM' : 'TEAR SHEET'}</span>
-                  <span>
-                    {day.year}.{mm}.{dd}
-                  </span>
-                </div>
-                <div className="relative my-auto text-center space-y-2.5">
+
+                {/* 1. Top Layered Watermark Header (Figma 63:200 & 63:392) */}
+                <div className="relative flex items-center justify-center pt-0.5 select-none">
+                  {/* Back stacked year / date watermark */}
                   <div
-                    className="text-[14px] sm:text-[15px] font-semibold tracking-[0.18em] pl-[0.18em] whitespace-nowrap"
-                    style={{ fontFamily: '"Songti SC", "Noto Serif SC", serif' }}
+                    className="text-center uppercase leading-[0.83] opacity-[0.16] whitespace-nowrap"
+                    style={{
+                      fontFamily: '"MADE Outer Sans", sans-serif',
+                      fontSize: isBauhaus ? '19px' : '22px',
+                      textShadow: '0 1px 2px rgba(0,0,0,0.12)',
+                    }}
                   >
-                    {isBauhaus ? '今日签待启' : '撕开今日黄历'}
+                    <div>{day.year}</div>
+                    <div>
+                      {mm}-{dd}
+                    </div>
                   </div>
-                  <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/65 border border-white/85 text-[10px] font-medium tracking-wide shadow-xs whitespace-nowrap">
+                  {/* Front overlaid title */}
+                  <div
+                    className="absolute inset-0 flex items-center justify-center uppercase whitespace-nowrap opacity-45"
+                    style={{
+                      fontSize: isBauhaus ? '15.5px' : '18px',
+                      letterSpacing: '-0.05em',
+                      textShadow: '0 1px 2px rgba(0,0,0,0.12)',
+                    }}
+                  >
                     {isBauhaus ? (
                       <>
-                        向右揭开或轻点 <ArrowRight className="w-3 h-3 shrink-0 animate-ritual-nudge" />
+                        <span style={{ fontFamily: '"MADE Outer Sans", sans-serif' }}>FORTUNE</span>
+                        <span style={{ fontFamily: '"MADE Outer Sans Thin", sans-serif' }}>SLIP</span>
+                      </>
+                    ) : (
+                      <span style={{ fontFamily: '"MADE Outer Sans", sans-serif' }}>ALMANAC</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* 2. Center Emblem: 待 + Wide Hexagon (今日签 / 今日黄历) + 启 & Frosted Pill CTA */}
+                <div className="relative my-auto flex flex-col items-center justify-center gap-3.5 sm:gap-4">
+                  <div className="flex items-center justify-center gap-1 sm:gap-1.5">
+                    {/* Left circle: 待 */}
+                    <span
+                      className={`${
+                        isBauhaus
+                          ? 'w-[15px] h-[15px] text-[8.5px] sm:w-[18px] sm:h-[18px] sm:text-[10px]'
+                          : 'w-[22px] h-[22px] text-[12px]'
+                      } shrink-0 rounded-full border-[1.2px] border-current flex items-center justify-center font-bold leading-none`}
+                    >
+                      待
+                    </span>
+
+                    {/* Center wide 6-point hexagon badge */}
+                    <div
+                      className={`relative flex items-center justify-center ${
+                        isBauhaus
+                          ? 'w-[86px] h-[31px] sm:w-[112px] sm:h-[40px]'
+                          : 'w-[146px] h-[54px]'
+                      }`}
+                    >
+                      <svg
+                        viewBox="0 0 160 58"
+                        className="absolute inset-0 w-full h-full"
+                        preserveAspectRatio="none"
+                        fill="none"
+                      >
+                        <polygon
+                          points="80,2 158,15 158,43 80,56 2,43 2,15"
+                          stroke="currentColor"
+                          strokeWidth="2.4"
+                          strokeLinejoin="miter"
+                        />
+                      </svg>
+                      <span
+                        className={`relative font-medium tracking-[-0.04em] whitespace-nowrap leading-none ${
+                          isBauhaus ? 'text-[16px] sm:text-[21px]' : 'text-[25px]'
+                        }`}
+                      >
+                        {isBauhaus ? '今日签' : '今日黄历'}
+                      </span>
+                    </div>
+
+                    {/* Right circle: 启 */}
+                    <span
+                      className={`${
+                        isBauhaus
+                          ? 'w-[15px] h-[15px] text-[8.5px] sm:w-[18px] sm:h-[18px] sm:text-[10px]'
+                          : 'w-[22px] h-[22px] text-[12px]'
+                      } shrink-0 rounded-full border-[1.2px] border-current flex items-center justify-center font-bold leading-none`}
+                    >
+                      启
+                    </span>
+                  </div>
+
+                  {/* Luminous Frosted Pill CTA matching Figma gradient & border */}
+                  <div
+                    className={`inline-flex items-center gap-1 rounded-full border border-[#d4d4d4] font-normal tracking-wide shadow-[0_1px_2px_rgba(0,0,0,0.12)] whitespace-nowrap ${
+                      isBauhaus
+                        ? 'px-2.5 py-0.5 text-[9px] sm:px-3 sm:py-1 sm:text-[11px]'
+                        : 'px-3 py-1 text-[10.5px] sm:text-[11px]'
+                    }`}
+                    style={{
+                      backgroundImage:
+                        'linear-gradient(99.3deg, rgba(255,255,255,0.96) 1.6%, rgba(255,255,255,0.34) 53%, rgba(255,255,255,0.96) 104%)',
+                    }}
+                  >
+                    {isBauhaus ? (
+                      <>
+                        向右揭开或轻点 <ArrowRight className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0 animate-ritual-nudge" />
                       </>
                     ) : (
                       <>
@@ -388,11 +483,44 @@ export default function RitualOverlay({
                     )}
                   </div>
                 </div>
-                <div className="relative flex items-center justify-between gap-1 font-mono text-[8.5px] sm:text-[9px] tracking-[0.1em] opacity-55 uppercase whitespace-nowrap">
-                  <span>
-                    {day.ganZhiYear} · {day.lunarShortCn}
-                  </span>
-                  <span>{isBauhaus ? 'FORTUNE' : 'ALMANAC'}</span>
+
+                {/* 3. Bottom GanZhi Circle + Hexagon Stamps & Date Metadata */}
+                <div className="relative flex flex-col items-center gap-1.5 pb-0.5 opacity-45 select-none">
+                  <div className="flex items-center justify-center gap-1">
+                    <span
+                      className={`${
+                        isBauhaus ? 'w-[24px] h-[24px] text-[12px]' : 'w-[28px] h-[28px] text-[14px]'
+                      } rounded-full border-[1.3px] border-current flex items-center justify-center font-medium leading-none`}
+                    >
+                      {ganChar}
+                    </span>
+                    <span
+                      className={`relative ${
+                        isBauhaus ? 'w-[25px] h-[25px] text-[12px]' : 'w-[29px] h-[29px] text-[14px]'
+                      } flex items-center justify-center font-medium leading-none`}
+                    >
+                      <svg viewBox="0 0 28 28" className="absolute inset-0 w-full h-full" fill="none">
+                        <polygon
+                          points="14,1.5 25,7.75 25,20.25 14,26.5 3,20.25 3,7.75"
+                          stroke="currentColor"
+                          strokeWidth="1.4"
+                        />
+                      </svg>
+                      <span className="relative">{zhiChar}</span>
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <span
+                      className="text-[8.5px] sm:text-[9.5px] tracking-[-0.03em] uppercase"
+                      style={{ fontFamily: '"MADE Outer Sans", sans-serif' }}
+                    >
+                      {weekdayShort} {monthShort} {dd}
+                    </span>
+                    <span className="w-[2.5px] h-[2.5px] rounded-full bg-current" />
+                    <span className="text-[8.5px] sm:text-[9.5px] font-bold tracking-[-0.02em]">
+                      {day.lunarShortCn}
+                    </span>
+                  </div>
                 </div>
               </div>
             )}
