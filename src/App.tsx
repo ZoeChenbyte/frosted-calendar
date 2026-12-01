@@ -83,6 +83,7 @@ export default function App() {
   const [scratchSeed, setScratchSeed] = useState(101);
 
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
+  const [isCustomPhoto, setIsCustomPhoto] = useState(false);
   const [emphasizedPhoto, setEmphasizedPhoto] = useState<HTMLCanvasElement | null>(null);
   const [personOnlyPhoto, setPersonOnlyPhoto] = useState<HTMLCanvasElement | null>(null);
   const [segmenting, setSegmenting] = useState(false);
@@ -169,6 +170,14 @@ export default function App() {
     setAutoAccent(palette.accent);
     setInkColor(palette.recommended);
 
+    // Lazy-load 4.5MB MediaPipe WASM ONLY for user-uploaded photos (preset backgrounds don't need segmentation)
+    if (!isCustomPhoto) {
+      setEmphasizedPhoto(null);
+      setPersonOnlyPhoto(null);
+      setSegmenting(false);
+      return;
+    }
+
     let cancelled = false;
     setSegmenting(true);
     buildPersonEmphasizedCanvas(photo).then((res) => {
@@ -191,7 +200,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [photo]);
+  }, [photo, isCustomPhoto]);
 
   // Live canvas render
   useEffect(() => {
@@ -253,6 +262,7 @@ export default function App() {
         setPhotoOffsetX(0);
         setPhotoOffsetY(0);
         setPhotoScale(1.2);
+        setIsCustomPhoto(true);
         setPhoto(img);
         triggerGestureHint();
       })

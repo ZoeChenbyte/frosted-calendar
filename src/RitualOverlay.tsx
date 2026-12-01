@@ -340,9 +340,11 @@ export default function RitualOverlay({
                   }
                 }}
                 className={`absolute inset-x-0 bottom-0 ${
-                  isBauhaus ? 'top-0 rounded-[2px] p-2.5 sm:p-4' : 'top-[5.2%] rounded-b-[2px] p-4 sm:p-5'
+                  isBauhaus ? 'top-0 rounded-[2px]' : 'top-[5.2%] rounded-b-[2px]'
                 } flex flex-col justify-between cursor-grab active:cursor-grabbing touch-none overflow-hidden shadow-[0_14px_36px_rgba(18,20,18,0.14)]`}
                 style={{
+                  containerType: 'inline-size',
+                  padding: isBauhaus ? '5.2cqw 4cqw 6.5cqw' : '4.4cqw 4cqw 5.5cqw',
                   backgroundColor: 'rgba(248, 248, 245, 0.80)',
                   backdropFilter: 'blur(11px)',
                   WebkitBackdropFilter: 'blur(11px)',
@@ -371,14 +373,14 @@ export default function RitualOverlay({
                   }}
                 />
 
-                {/* 1. Top Layered Watermark Header (Figma 63:200 & 63:392) */}
-                <div className="relative flex items-center justify-center pt-0.5 select-none">
+                {/* 1. Top Layered Watermark Header — Exact 1:1 Figma cqw proportions (63:200 & 63:392) */}
+                <div className="relative flex items-center justify-center select-none">
                   {/* Back stacked year / date watermark */}
                   <div
                     className="text-center uppercase leading-[0.83] opacity-[0.16] whitespace-nowrap"
                     style={{
                       fontFamily: '"MADE Outer Sans", sans-serif',
-                      fontSize: isBauhaus ? '19px' : '22px',
+                      fontSize: isBauhaus ? '7.65cqw' : '6.58cqw',
                       textShadow: '0 1px 2px rgba(0,0,0,0.12)',
                     }}
                   >
@@ -391,7 +393,7 @@ export default function RitualOverlay({
                   <div
                     className="absolute inset-0 flex items-center justify-center uppercase whitespace-nowrap opacity-45"
                     style={{
-                      fontSize: isBauhaus ? '15.5px' : '18px',
+                      fontSize: isBauhaus ? '6.2cqw' : '5.33cqw',
                       letterSpacing: '-0.05em',
                       textShadow: '0 1px 2px rgba(0,0,0,0.12)',
                     }}
@@ -407,16 +409,23 @@ export default function RitualOverlay({
                   </div>
                 </div>
 
-                {/* 2. Center Emblem: 待 + Wide Hexagon (今日签 / 今日黄历) + 启 & Frosted Pill CTA */}
-                <div className="relative my-auto flex flex-col items-center justify-center gap-3.5 sm:gap-4">
-                  <div className="flex items-center justify-center gap-1 sm:gap-1.5">
-                    {/* Left circle: 待 (SVG circle stroke matched to Figma outline-stroke weight) */}
+                {/* 2. Center Emblem: 待 + Wide Hexagon (今日签 / 今日黄历) + 启 & Frosted Pill CTA — 1:1 Figma cqw */}
+                <div
+                  className="relative my-auto flex flex-col items-center justify-center"
+                  style={{ gap: isBauhaus ? '11.5cqw' : '9.8cqw' }}
+                >
+                  <div
+                    className="flex items-center justify-center"
+                    style={{ gap: isBauhaus ? '2.4cqw' : '2.1cqw' }}
+                  >
+                    {/* Left circle: 待 */}
                     <span
-                      className={`relative ${
-                        isBauhaus
-                          ? 'w-[16px] h-[16px] text-[8.5px] sm:w-[19px] sm:h-[19px] sm:text-[10px]'
-                          : 'w-[22px] h-[22px] text-[12px]'
-                      } shrink-0 flex items-center justify-center font-bold leading-none`}
+                      className="relative shrink-0 flex items-center justify-center font-bold leading-none"
+                      style={{
+                        width: isBauhaus ? '7.26cqw' : '6.24cqw',
+                        height: isBauhaus ? '7.26cqw' : '6.24cqw',
+                        fontSize: isBauhaus ? '4.78cqw' : '4.11cqw',
+                      }}
                     >
                       <svg viewBox="0 0 24 24" className="absolute inset-0 w-full h-full" fill="none">
                         <circle
@@ -430,13 +439,13 @@ export default function RitualOverlay({
                       <span className="relative">待</span>
                     </span>
 
-                    {/* Center wide 6-point hexagon badge */}
+                    {/* Center wide 6-point hexagon badge (exact Figma 48.86% / 42.0% width ratio) */}
                     <div
-                      className={`relative flex items-center justify-center ${
-                        isBauhaus
-                          ? 'w-[86px] h-[31px] sm:w-[112px] sm:h-[40px]'
-                          : 'w-[146px] h-[54px]'
-                      }`}
+                      className="relative flex items-center justify-center"
+                      style={{
+                        width: isBauhaus ? '48.86cqw' : '42cqw',
+                        height: isBauhaus ? '17.77cqw' : '16.48cqw',
+                      }}
                     >
                       <svg
                         viewBox="0 0 160 58"
@@ -452,21 +461,21 @@ export default function RitualOverlay({
                         />
                       </svg>
                       <span
-                        className={`relative font-medium tracking-[-0.04em] whitespace-nowrap leading-none ${
-                          isBauhaus ? 'text-[16px] sm:text-[21px]' : 'text-[25px]'
-                        }`}
+                        className="relative font-medium tracking-[-0.04em] whitespace-nowrap leading-none"
+                        style={{ fontSize: isBauhaus ? '10.31cqw' : '8.86cqw' }}
                       >
                         {isBauhaus ? '今日签' : '今日黄历'}
                       </span>
                     </div>
 
-                    {/* Right circle: 启 (SVG circle stroke matched to Figma outline-stroke weight) */}
+                    {/* Right circle: 启 */}
                     <span
-                      className={`relative ${
-                        isBauhaus
-                          ? 'w-[16px] h-[16px] text-[8.5px] sm:w-[19px] sm:h-[19px] sm:text-[10px]'
-                          : 'w-[22px] h-[22px] text-[12px]'
-                      } shrink-0 flex items-center justify-center font-bold leading-none`}
+                      className="relative shrink-0 flex items-center justify-center font-bold leading-none"
+                      style={{
+                        width: isBauhaus ? '7.26cqw' : '6.24cqw',
+                        height: isBauhaus ? '7.26cqw' : '6.24cqw',
+                        fontSize: isBauhaus ? '4.78cqw' : '4.11cqw',
+                      }}
                     >
                       <svg viewBox="0 0 24 24" className="absolute inset-0 w-full h-full" fill="none">
                         <circle
@@ -481,37 +490,53 @@ export default function RitualOverlay({
                     </span>
                   </div>
 
-                  {/* Luminous Frosted Pill CTA matching Figma gradient & border */}
+                  {/* Luminous Frosted Pill CTA matching Figma 5.01cqw / 4.31cqw */}
                   <div
-                    className={`inline-flex items-center gap-1 rounded-full border border-[#d4d4d4] font-normal tracking-wide shadow-[0_1px_2px_rgba(0,0,0,0.12)] whitespace-nowrap ${
-                      isBauhaus
-                        ? 'px-2.5 py-0.5 text-[9px] sm:px-3 sm:py-1 sm:text-[11px]'
-                        : 'px-3 py-1 text-[10.5px] sm:text-[11px]'
-                    }`}
+                    className="inline-flex items-center rounded-full border border-[#d4d4d4] font-normal shadow-[0_1px_2px_rgba(0,0,0,0.12)] whitespace-nowrap leading-none"
                     style={{
+                      fontSize: isBauhaus ? '5.01cqw' : '4.31cqw',
+                      padding: isBauhaus ? '1.6cqw 3.8cqw' : '1.4cqw 3.4cqw',
+                      gap: isBauhaus ? '1.5cqw' : '1.3cqw',
                       backgroundImage:
                         'linear-gradient(99.3deg, rgba(255,255,255,0.96) 1.6%, rgba(255,255,255,0.34) 53%, rgba(255,255,255,0.96) 104%)',
                     }}
                   >
                     {isBauhaus ? (
                       <>
-                        向右揭开或轻点 <ArrowRight className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0 animate-ritual-nudge" />
+                        向右揭开或轻点{' '}
+                        <ArrowRight
+                          className="shrink-0 animate-ritual-nudge"
+                          style={{ width: '4.4cqw', height: '4.4cqw' }}
+                        />
                       </>
                     ) : (
                       <>
-                        向下撕开或轻点 <ArrowDown className="w-3 h-3 shrink-0" />
+                        向下撕开或轻点{' '}
+                        <ArrowDown
+                          className="shrink-0"
+                          style={{ width: '3.9cqw', height: '3.9cqw' }}
+                        />
                       </>
                     )}
                   </div>
                 </div>
 
-                {/* 3. Bottom GanZhi Circle + Hexagon Stamps & Date Metadata */}
-                <div className="relative flex flex-col items-center gap-1.5 pb-0.5 opacity-45 select-none">
-                  <div className="flex items-center justify-center gap-1">
+                {/* 3. Bottom GanZhi Circle + Hexagon Stamps (exact tight 0.82cqw / 0.70cqw gap) & Date Metadata */}
+                <div
+                  className="relative flex flex-col items-center opacity-45 select-none"
+                  style={{ gap: isBauhaus ? '2.4cqw' : '2.1cqw' }}
+                >
+                  <div
+                    className="flex items-center justify-center"
+                    style={{ gap: isBauhaus ? '0.82cqw' : '0.7cqw' }}
+                  >
                     <span
-                      className={`relative ${
-                        isBauhaus ? 'w-[25px] h-[25px] text-[12px]' : 'w-[29px] h-[29px] text-[14px]'
-                      } flex items-center justify-center font-medium leading-none`}
+                      className="relative flex items-center justify-center font-medium leading-none"
+                      style={{
+                        width: isBauhaus ? '11.46cqw' : '9.85cqw',
+                        height: isBauhaus ? '11.46cqw' : '9.85cqw',
+                        fontSize: isBauhaus ? '6.6cqw' : '5.7cqw',
+                      }}
                     >
                       <svg viewBox="0 0 28 28" className="absolute inset-0 w-full h-full" fill="none">
                         <circle
@@ -525,9 +550,12 @@ export default function RitualOverlay({
                       <span className="relative">{ganChar}</span>
                     </span>
                     <span
-                      className={`relative ${
-                        isBauhaus ? 'w-[25px] h-[25px] text-[12px]' : 'w-[29px] h-[29px] text-[14px]'
-                      } flex items-center justify-center font-medium leading-none`}
+                      className="relative flex items-center justify-center font-medium leading-none"
+                      style={{
+                        width: isBauhaus ? '12.25cqw' : '10.53cqw',
+                        height: isBauhaus ? '12.25cqw' : '10.53cqw',
+                        fontSize: isBauhaus ? '6.6cqw' : '5.7cqw',
+                      }}
                     >
                       <svg viewBox="0 0 28 28" className="absolute inset-0 w-full h-full" fill="none">
                         <polygon
@@ -539,15 +567,30 @@ export default function RitualOverlay({
                       <span className="relative">{zhiChar}</span>
                     </span>
                   </div>
-                  <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
+                  <div
+                    className="flex items-center justify-center whitespace-nowrap"
+                    style={{ gap: isBauhaus ? '2.2cqw' : '1.9cqw' }}
+                  >
                     <span
-                      className="text-[8.5px] sm:text-[9.5px] tracking-[-0.03em] uppercase"
-                      style={{ fontFamily: '"MADE Outer Sans", sans-serif' }}
+                      className="tracking-[-0.03em] uppercase leading-none"
+                      style={{
+                        fontFamily: '"MADE Outer Sans", sans-serif',
+                        fontSize: isBauhaus ? '3.42cqw' : '2.94cqw',
+                      }}
                     >
                       {weekdayShort} {monthShort} {dd}
                     </span>
-                    <span className="w-[2.5px] h-[2.5px] rounded-full bg-current" />
-                    <span className="text-[8.5px] sm:text-[9.5px] font-bold tracking-[-0.02em]">
+                    <span
+                      className="rounded-full bg-current"
+                      style={{
+                        width: isBauhaus ? '0.85cqw' : '0.75cqw',
+                        height: isBauhaus ? '0.85cqw' : '0.75cqw',
+                      }}
+                    />
+                    <span
+                      className="font-bold tracking-[-0.02em] leading-none"
+                      style={{ fontSize: isBauhaus ? '2.8cqw' : '2.41cqw' }}
+                    >
                       {day.lunarShortCn}
                     </span>
                   </div>
